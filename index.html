@@ -51,7 +51,6 @@ canvas { display: block; }
 #bdots i { width: 8px; height: 8px; border-radius: 50%; background: #444; cursor: pointer; }
 #bdots i.d { background: #2f6a3e; }
 #bdots i.c { background: #ffd23f; }
-#bgo { background: #2f6a3e; color: #fff; border: 0; border-radius: 5px; padding: 6px 10px; cursor: pointer; font-size: 13px; }
 #load { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); color: #888; }
 </style>
 <script type="importmap">
@@ -75,7 +74,6 @@ canvas { display: block; }
 <label>room light <span id="luxt"></span> <input type="range" id="lux" min="0" max="100" value="22"></label>
 <pre id="ro"></pre>
 </div></div>
-<div><h3>build</h3><button id="bgo">3 buttons (built)</button></div>
 <div><h3>sandbox</h3><button id="sgo">sandbox</button></div>
 <div id="views"><h3>views</h3>
 <button data-v="you">your view</button><button data-v="top">top</button><button data-v="esp">esp</button><button data-v="led">led side</button><button data-v="back">from behind</button>
@@ -3127,7 +3125,6 @@ function setBuild(on) {
   setHoles(hi2, []);
   draw = Math.max(draw, 20);
 }
-document.getElementById("bgo").onclick = function () { setBuild(!building); };
 document.getElementById("bx").onclick = function () { setBuild(false); };
 document.getElementById("bn").onclick = function () {
   if (cur == steps.length - 1) { setBuild(false); return; }
@@ -4040,7 +4037,6 @@ function setSandbox(on) {
   select(null);
   sandbox = on;
   sbEl.style.display = on ? "block" : "none";
-  document.getElementById("bgo").disabled = on;
   document.getElementById("ro").style.display = on ? "none" : "";
   document.getElementById("sgo").textContent = on ? "leave sandbox" : "sandbox";
   for (const id of ["wl", "pl"]) {
