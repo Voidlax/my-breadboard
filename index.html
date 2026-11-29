@@ -25,6 +25,33 @@ canvas { display: block; }
 #info { position: absolute; left: 266px; bottom: 14px; right: 14px; max-width: 640px; background: rgba(22,24,28,0.92); border-radius: 8px; padding: 10px 14px; font-size: 14px; line-height: 1.45; display: none; }
 #info b { color: #fff; }
 #info .x { float: right; cursor: pointer; color: #888; }
+#bb { position: absolute; left: calc(50% + 125px); bottom: 18px; transform: translateX(-50%); background: rgba(22,24,28,0.94); border-radius: 12px; padding: 10px 14px; display: none; align-items: center; gap: 14px; }
+#bb button { background: #2a2e36; color: #ddd; border: 0; border-radius: 8px; padding: 12px 16px; cursor: pointer; font-size: 18px; }
+#bb button:hover { background: #3a404c; }
+#bb #bn { background: #2f6a3e; color: #fff; }
+#bb .mid { width: 340px; font-size: 13px; line-height: 1.35; }
+#bb .bn { color: #888; font-size: 11px; }
+#bb .t1 { font-size: 16px; font-weight: bold; color: #fff; margin: 2px 0 4px; }
+#bb .t2 { color: #ffd23f; margin-bottom: 4px; }
+#bb .t3 { color: #aaa; font-size: 12px; }
+#bb .bad { color: #ff6b6b; font-size: 12px; margin-top: 4px; }
+#bb svg { width: 200px; height: 62px; display: block; margin: 0 auto 4px; }
+#sb { position: absolute; left: calc(50% + 125px); bottom: 14px; transform: translateX(-50%); width: min(980px, calc(100vw - 290px)); background: rgba(22,24,28,0.95); border-radius: 12px; padding: 10px 12px; display: none; font-size: 13px; color: #ddd; }
+#sb .row { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; margin-bottom: 6px; }
+#sb button, #sb select { background: #2a2e36; color: #ddd; border: 0; border-radius: 7px; padding: 6px 9px; cursor: pointer; font-size: 12px; }
+#sb button:hover:not(:disabled) { background: #3a404c; }
+#sb button:disabled, #sb option:disabled { opacity: 0.4; cursor: default; }
+#sb button.on { background: #2f6a3e; color: #fff; }
+#sb .lab { color: #888; font-size: 11px; margin-right: 2px; }
+#smsg { color: #ffd23f; min-height: 17px; }
+#smsg.bad { color: #ff6b6b; }
+#sread { color: #aaa; font-size: 12px; line-height: 1.4; max-height: 90px; overflow: auto; }
+#sread .w { color: #ff6b6b; }
+#bdots { display: flex; gap: 5px; justify-content: center; margin-top: 7px; }
+#bdots i { width: 8px; height: 8px; border-radius: 50%; background: #444; cursor: pointer; }
+#bdots i.d { background: #2f6a3e; }
+#bdots i.c { background: #ffd23f; }
+#bgo { background: #2f6a3e; color: #fff; border: 0; border-radius: 5px; padding: 6px 10px; cursor: pointer; font-size: 13px; }
 #load { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); color: #888; }
 </style>
 <script type="importmap">
@@ -48,6 +75,8 @@ canvas { display: block; }
 <label>room light <span id="luxt"></span> <input type="range" id="lux" min="0" max="100" value="22"></label>
 <pre id="ro"></pre>
 </div></div>
+<div><h3>build</h3><button id="bgo">3 buttons (built)</button></div>
+<div><h3>sandbox</h3><button id="sgo">sandbox</button></div>
 <div id="views"><h3>views</h3>
 <button data-v="you">your view</button><button data-v="top">top</button><button data-v="esp">esp</button><button data-v="led">led side</button><button data-v="back">from behind</button>
 <button id="dark">dark room</button>
@@ -57,6 +86,17 @@ canvas { display: block; }
 </div>
 <div id="tip"></div>
 <div id="info"></div>
+<div id="sb">
+<div class="row"><span class="lab">tool</span><button id="t_hand">hand</button><button id="t_move">pick up</button><button id="t_del">remove</button>
+<span class="lab" style="margin-left:10px">wire</span><select id="swc"></select><button id="swb">add wire</button>
+<span id="spotw" class="lab" style="margin-left:10px">pot knob <input type="range" id="spos" min="0" max="100" value="50"></span>
+<label class="lab" style="margin-left:auto"><input type="checkbox" id="sunl"> unlimited parts</label><button id="sreset">reset to my board</button><button id="sx">&#10005;</button></div>
+<div class="row"><span class="lab">parts</span><span id="stray" class="row" style="margin:0"></span></div>
+<div class="row"><span class="lab">slots</span><span id="sslots" class="row" style="margin:0"></span></div>
+<div id="smsg"></div>
+<div id="sread"></div>
+</div>
+<div id="bb"><button id="bp">&#9664;</button><div class="mid"><div id="bic"></div><div id="btx"></div><div id="bdots"></div></div><button id="bn">&#9654;</button><button id="bx">&#10005;</button></div>
 <div id="load">settling the wires...</div>
 <script type="module">
 import * as THREE from "three";
@@ -913,7 +953,7 @@ leg([v3(2.54, -0.5, 0), v3(2.54, 0.6, 0)], buz, 0.3);
 const buzIt = item("buz", "passive buzzer", "legs in row F. + at top 29 (one hole left of the bottom 30), − at top 31 (one right of it). a passive one plays the same either way round.", "#161616", [["F", 30], ["F", 32]], "pl");
 own(buzIt, buz);
 
-function resistor(parent) {
+function resistor(parent, cols) {
   const r = new THREE.Group();
   const body = cyl(1.05, 4.2, mat(0x5aa7e8, 0.45), 0, 0, 0, r, 20);
   body.rotation.z = Math.PI / 2;
@@ -924,7 +964,8 @@ function resistor(parent) {
     e.castShadow = true;
     r.add(e);
   }
-  const bands = [[-2.3, 0xc81818], [-1.4, 0xc81818], [-0.6, 0x111111], [0.2, 0x111111], [2.2, 0x7a3e12]];
+  const cc = cols || [0xc81818, 0xc81818, 0x111111, 0x111111, 0x7a3e12];
+  const bands = [[-2.3, cc[0]], [-1.4, cc[1]], [-0.6, cc[2]], [0.2, cc[3]], [2.2, cc[4]]];
   for (const b of bands) {
     const rad = Math.abs(b[0]) > 2 ? 1.28 : 1.08;
     const c = cyl(rad, 0.4, mat(b[1], 0.5), b[0], 0, 0, r, 20);
@@ -1015,7 +1056,7 @@ const R = 0.8;
 const HOUSE = 14;
 const wires = [];
 function endPos(e) { return v3(colX(e[1]), 0, rowZ(e[0])); }
-for (const d of wireDefs) {
+function makeWire(d) {
   const it = item(d[0], d[1], d[6], "#" + d[2].toString(16).padStart(6, "0"), [d[3], d[4]], "wl");
   const pa = endPos(d[3]), pb = endPos(d[4]);
   const ta = pa.clone().setY(HOUSE), tb = pb.clone().setY(HOUSE);
@@ -1053,7 +1094,9 @@ for (const d of wireDefs) {
     it.meshes.push(col);
   }
   wires.push({ id: wires.length, it: it, pos: pts, prev: pts.map(function (p) { return p.clone(); }), inv: inv, tube: tube, dirty: true });
+  return wires[wires.length - 1];
 }
+for (const d of wireDefs) makeWire(d);
 
 const boxes = [];
 function addBox(obj, c, h) {
@@ -1306,11 +1349,13 @@ const hiMesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(2.0, 2.0), new TH
 hiMesh.rotation.x = -Math.PI / 2;
 hiMesh.position.y = 0.08;
 hiMesh.count = 0;
+hiMesh.frustumCulled = false;
 scene.add(hiMesh);
 const hi2 = new THREE.InstancedMesh(new THREE.PlaneGeometry(2.0, 2.0), new THREE.MeshBasicMaterial({ color: 0xffd23f, transparent: true, opacity: 0.85, depthWrite: false }), 20);
 hi2.rotation.x = -Math.PI / 2;
 hi2.position.y = 0.1;
 hi2.count = 0;
+hi2.frustumCulled = false;
 scene.add(hi2);
 const dummy = new THREE.Object3D();
 function setHoles(mesh, list) {
@@ -1377,7 +1422,7 @@ function selectHole(r, t) {
   info.querySelector(".x").onclick = function () { select(null); };
 }
 
-for (const it of items) {
+function addLi(it) {
   const d = document.createElement("div");
   d.className = "it";
   d.id = "li_" + it.key;
@@ -1385,6 +1430,7 @@ for (const it of items) {
   d.onclick = function () { select(selected == it ? null : it); };
   document.getElementById(it.list).appendChild(d);
 }
+for (const it of items) addLi(it);
 
 const single = [redLed, blueLed, sPwr, sDo, ledCore];
 function squash(it, root) {
@@ -1487,6 +1533,7 @@ renderer.domElement.addEventListener("pointermove", function (e) {
     tip.style.display = "none";
     return;
   }
+  if (sandbox) { sbMove(e); return; }
   const h = pick(e);
   let html = "";
   if (h && h.object.userData.item) {
@@ -1519,6 +1566,7 @@ renderer.domElement.addEventListener("pointerdown", function (e) {
   downAt = [e.clientX, e.clientY];
   if (e.button != 0) return;
   const h = pick(e);
+  if (h && h.object.userData.btn && !building && !sandbox) press(h.object.userData.btn);
   const ph = ray.intersectObjects([plug, hub], true);
   if (ph.length && (!h || ph[0].distance <= h.distance + 0.01)) {
     const n = v3(0, 0, 0);
@@ -1535,6 +1583,7 @@ renderer.domElement.addEventListener("pointerdown", function (e) {
       return;
     }
   }
+  if (sandbox) { sbDown(e); return; }
   if (h && h.object.userData.item && h.object.userData.item.list == "wl" && wires.some(function (x) { return x.tube == h.object; })) {
     const w = wires.find(function (x) { return x.tube == h.object; });
     let best = -1, bd = 1e9;
@@ -1550,6 +1599,7 @@ renderer.domElement.addEventListener("pointerdown", function (e) {
   }
 });
 addEventListener("pointerup", function (e) {
+  release();
   if (pgrab) {
     if (pgrab && !snapped) { cab.pos[NC - 1].copy(rp); cab.prev[NC - 1].copy(rp); }
     pgrab = null;
@@ -1562,6 +1612,7 @@ addEventListener("pointerup", function (e) {
     grab = null;
     controls.enabled = true;
   }
+  if (sandbox) { sbUp(e); return; }
   if (!downAt || Math.abs(e.clientX - downAt[0]) + Math.abs(e.clientY - downAt[1]) > 5 || e.target != renderer.domElement) return;
   const h = pick(e);
   if (h && h.object.userData.item) select(h.object.userData.item);
@@ -2225,7 +2276,7 @@ function unplug() {
 }
 let awake = 120;
 
-let power = false, booted = false, bootAt = 0;
+let power = false, booted = false, bootAt = 0, sandbox = false, sbAdc = 0;
 let mode = "off", cr = 255, cg = 255, cb = 255, bright = 255, speed = 500;
 let last = 0, state = false, stepI = 0, gp2 = false, lightNow = 3150;
 let duty = [0, 0, 0];
@@ -2277,6 +2328,7 @@ document.getElementById("bgp2").onclick = function () { if (booted) { gp2 = !gp2
 let actx = null;
 document.getElementById("bbeep").onclick = function () {
   if (!booted) return;
+  if (sandbox) { beepAt = performance.now(); return; }
   if (port) { send("t=2000,150,30"); return; }
   if (!actx) actx = new AudioContext();
   const o = actx.createOscillator(), g = actx.createGain();
@@ -2298,7 +2350,7 @@ document.getElementById("spd").oninput = function () { speed = +this.value; send
 let port = null, writer = null, reader = null, realLight = 0, pollT = 0;
 const lst = document.getElementById("lst");
 function send(t) {
-  if (!writer) return;
+  if (!writer || sandbox) return;
   writer.write(new TextEncoder().encode(t + "\n")).catch(function () {});
 }
 function gotLine(t) {
@@ -2431,10 +2483,10 @@ const lc0 = new THREE.Color();
 let roNext = 0;
 function powerTick() {
   firmware();
-  redLed.material.emissiveIntensity = power ? 3 : 0;
+  redLed.material.emissiveIntensity = power && !(sandbox && sbShort) ? 3 : 0;
   sPwr.material.emissiveIntensity = booted ? 3 : 0;
   blueLed.material.emissiveIntensity = gp2 && booted ? 3 : 0;
-  gRed.visible = power;
+  gRed.visible = power && !(sandbox && sbShort);
   gSPwr.visible = booted;
   gBlue.visible = gp2 && booted;
   gSDo.visible = booted && lightNow < 2700;
@@ -2442,6 +2494,7 @@ function powerTick() {
   const lux = +luxEl.value;
   lightNow = Math.max(80, Math.min(4095, Math.round(3880 - lux * 33 - lux * lux * 0.05 + (Math.random() - 0.5) * 16)));
   if (port && realLight) lightNow = realLight;
+  if (sandbox) lightNow = sbAdc;
   sDo.material.emissiveIntensity = booted && lightNow < 2700 ? 3 : 0;
   const ma = [0, 1, 2].map(function (i) { return Math.max(0, (3.3 - vf[i]) / 220 * 1000) * duty[i] / 255; });
   const seen = [ma[0] / 5.9, Math.min(1, ma[1] / 1.4) * 0.8, Math.min(1, ma[2] / 1.1) * 0.75];
@@ -2506,9 +2559,10 @@ function roomTick() {
     draw = Math.max(draw, 2);
   }
   if (dark) return;
-  hemi.intensity = 1.1 * roomK;
-  sun.intensity = 2.3 * roomK;
-  scene.environmentIntensity = 0.5 * roomK;
+  const dim = building ? 0.45 : 1;
+  hemi.intensity = 1.1 * roomK * dim;
+  sun.intensity = 2.3 * roomK * dim;
+  scene.environmentIntensity = 0.5 * roomK * dim;
   scene.background.setHex(0x121316).multiplyScalar(Math.min(1, roomK));
   skyM.emissiveIntensity = Math.min(1, roomK);
 }
@@ -2591,6 +2645,533 @@ addEventListener("resize", function () {
   renderer.setSize(innerWidth, innerHeight);
 });
 
+let building = false, cur = 0, parts = [], ghost = null, gT = 0, held = null;
+const K1 = [0x7a3e12, 0x111111, 0x111111, 0x7a3e12, 0x7a3e12];
+const K10 = [0x7a3e12, 0x111111, 0x111111, 0xc81818, 0x7a3e12];
+const R220 = [0xc81818, 0xc81818, 0x111111, 0x111111, 0x7a3e12];
+function makeBtn(t) {
+  const g = new THREE.Group();
+  g.position.set(colX(t + 1), 0, 0);
+  box(12, 3.4, 12, mat(0x17181a, 0.5), 0, 1.9, 0, g);
+  box(10.6, 0.3, 10.6, mat(0xc9cacc, 0.3, 0.9), 0, 3.6, 0, g);
+  for (const x of [-4, 4]) for (const z of [-4, 4]) cyl(0.6, 0.4, mat(0x17181a, 0.5), x, 3.8, z, g, 12);
+  const pts = [[0, 0], [3.3, 0], [3.3, 1.2], [1.9, 1.5], [1.9, 3.5], [0.7, 3.5], [0.7, 2.6], [0, 2.6]].map(function (q) { return new THREE.Vector2(q[0], q[1]); });
+  const cap = new THREE.Mesh(new THREE.LatheGeometry(pts, 28), mat(0x1c1d20, 0.45));
+  cap.position.y = 3.75;
+  cap.castShadow = true;
+  g.add(cap);
+  single.push(cap);
+  g.userData.cap = cap;
+  g.userData.capY = 3.75;
+  for (const x of [-2.54, 2.54]) for (const s of [-1, 1]) leg([v3(x, 1.0, s * 5.7), v3(x, 1.0, s * 6.35), v3(x, -0.5, s * 6.35)], g, 0.35);
+  return g;
+}
+function makeRes(a, b, cols) {
+  const g = new THREE.Group();
+  const pa = endPos(a), pb = endPos(b), d = pb.clone().sub(pa), len = d.length();
+  const r = resistor(g, cols);
+  d.normalize();
+  g.position.copy(pa).add(pb).multiplyScalar(0.5);
+  g.rotation.y = Math.atan2(-d.z, d.x);
+  r.position.y = 2.6;
+  for (const s of [-1, 1]) leg([v3(s * len / 2, -0.5, 0), v3(s * len / 2, 2.6, 0), v3(s * 3.2, 2.6, 0)], g);
+  return g;
+}
+function ghostWire(d) {
+  const g = new THREE.Group();
+  const a = endPos(d[3]), b = endPos(d[4]);
+  for (const p of [a, b]) {
+    box(0.64, 4, 0.64, mat(0xd6d6d6, 0.3, 0.9), p.x, -1, p.z, g);
+    box(2.5, HOUSE, 2.5, mat(0x222222, 0.5), p.x, HOUSE / 2, p.z, g);
+    box(1.9, 1.2, 1.9, mat(d[2], 0.5), p.x, HOUSE + 0.4, p.z, g);
+  }
+  const up = HOUSE + 8 + a.distanceTo(b) * 0.2;
+  const c = new THREE.CatmullRomCurve3([a.clone().setY(HOUSE), a.clone().lerp(b, 0.08).setY(HOUSE + 8), a.clone().lerp(b, 0.5).setY(up), a.clone().lerp(b, 0.92).setY(HOUSE + 8), b.clone().setY(HOUSE)]);
+  g.add(new THREE.Mesh(new THREE.TubeGeometry(c, 80, R, 8, false), mat(d[2], 0.5)));
+  return g;
+}
+const wBrown = ["w_n33", "brown wire, buttons 3.3V", 0x7a4a22, ["F", 41], ["J", 0], [[colX(34), 8, 0], [colX(12), -7, 60]], "3.3V from the sensor's VCC strip to the first button."];
+const wPurp = ["w_nsig", "purple wire, buttons signal", 0x7d3fc4, ["H", 12], ["J", 51], [[colX(14), -7, 62], [colX(44), -7, 70]], "from the last button to D34. all three buttons share this one pin."];
+const bands = { "1k": "brown black black brown brown", "220": "red red black black brown", "10k": "brown black black red brown" };
+const steps = [
+  { kind: "usb", txt: "unplug the USB", tip: "nothing gets plugged in while you build. the board stays where it is." },
+  { kind: "parts", txt: "get these out first", list: ["3 of the big square buttons", "3x 1k: " + bands["1k"], "2x 220: " + bands["220"], "1x 10k: " + bands["10k"], "brown male to male wire", "purple male to male wire"], tip: "the button legs have little kinks in them on purpose, that's what holds them in the board. don't straighten them." },
+  { kind: "btn", t: 0, b: 0, v: "3.2 V" },
+  { kind: "btn", t: 5, b: 1, v: "2.0 V" },
+  { kind: "btn", t: 10, b: 2, v: "1.0 V" },
+  { kind: "res", a: ["B", 2], b: ["B", 7], c: R220, n: "220", why: "joins button 1's right side to button 2's." },
+  { kind: "res", a: ["A", 7], b: ["A", 12], c: R220, n: "220", why: "joins button 2's right side to button 3's. one row further back than the last one so no hole gets two legs." },
+  { kind: "res", a: ["I", 0], b: ["I", 5], c: K1, n: "1k", why: "first step of the staircase, so every button gives a different voltage." },
+  { kind: "res", a: ["H", 5], b: ["H", 10], c: K1, n: "1k", why: "second step of the staircase. one row further back than the last one so no hole gets two legs." },
+  { kind: "res", a: ["I", 10], b: ["fb", 10], c: K1, n: "1k", why: "last step of the staircase, down to ground. it starts in row I so it's long enough to bend, row J stays empty under it." },
+  { kind: "res", a: ["I", 12], b: ["fb", 12], c: K10, n: "10k", why: "pulls D34 down to 0 when nothing is pressed. same as the last one, row J stays empty under it." },
+  { kind: "end", d: wBrown, tag: "sensor VCC", back: true, why: "takes 3.3V from the sensor's power strip (D13 switches it on)." },
+  { kind: "wire", d: wBrown },
+  { kind: "end", d: wPurp },
+  { kind: "wire", d: wPurp, tag: "D34", why: "all three buttons come into this one pin, the voltage says which one." },
+  { kind: "done", txt: "built, all three work" }
+];
+const WIRE = L, BODY = 6.6;
+const usedCols = {};
+for (const d of wireDefs) { const c = d[1].split(" ")[0]; usedCols[c] = (usedCols[c] || 0) + 1; }
+const oldRes = [[["J", 27], ["J", 30], "220 for the buzzer"], [["F", 18], ["E", 18], "220 for red"], [["F", 16], ["E", 16], "220 for green"], [["F", 14], ["E", 14], "220 for blue"]];
+const oldLegs = [[["H", 14], "LED"], [["H", 16], "LED"], [["H", 17], "LED"], [["H", 18], "LED"], [["F", 30], "buzzer"], [["F", 32], "buzzer"], [["J", 38], "light sensor"], [["J", 39], "light sensor"], [["J", 40], "light sensor"], [["J", 41], "light sensor"]];
+function hk(h) { return h[0] + ":" + h[1]; }
+function blockedWhy(r, t) {
+  if (rails[r]) return "";
+  const i = rowIdx[r];
+  if (t >= 45 && i <= 10) return "under the ESP";
+  if ((r == "H" || r == "I") && t >= 37 && t <= 42) return "jammed against the light sensor";
+  if (i >= 7 && i <= 9 && t >= 29 && t <= 33 && !(r == "F" && (t == 30 || t == 32))) return "under the buzzer";
+  if (r == "H" && t == 15) return "between the LED's legs";
+  return "";
+}
+function nets() {
+  const up = {};
+  function f(k) { while (up[k] && up[k] != k) k = up[k] = up[up[k]] || up[k]; return k; }
+  function join(a, b) { a = f(a); b = f(b); if (a != b) up[a] = b; }
+  for (let t = 0; t <= 62; t++) for (const half of ["ABCDE", "FGHIJ"]) for (let k = 1; k < 5; k++) join(half[0] + ":" + t, half[k] + ":" + t);
+  for (const r in rails) for (const rt of railT) join(r + ":" + rt, r + ":" + (rt < 31.5 ? 2 : 32));
+  return { f: f, join: join };
+}
+function pinNames() {
+  const out = {};
+  for (let i = 0; i < 15; i++) {
+    out["I:" + (48 + i)] = frontPins[i] == "GND" ? "GND" : frontPins[i];
+    out["A:" + (48 + i)] = backPins[i] == "GND" ? "GND" : backPins[i];
+  }
+  return out;
+}
+function segD(p, q, a, b) {
+  function pt(x, y, ax, ay, bx, by) {
+    const dx = bx - ax, dy = by - ay, l = dx * dx + dy * dy;
+    const k = l ? Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / l)) : 0;
+    return Math.hypot(x - ax - k * dx, y - ay - k * dy);
+  }
+  return Math.min(pt(p.x, p.z, a.x, a.z, b.x, b.z), pt(q.x, q.z, a.x, a.z, b.x, b.z), pt(a.x, a.z, p.x, p.z, q.x, q.z), pt(b.x, b.z, p.x, p.z, q.x, q.z));
+}
+function leadsOf(a, b) {
+  const A = endPos(a), B = endPos(b), d = B.clone().sub(A), len = d.length();
+  const k = Math.max(0, (len - BODY) / 2) / len;
+  return [[A, A.clone().addScaledVector(d, k), a], [B, B.clone().addScaledVector(d, -k), b]];
+}
+function checkPlan() {
+  const out = steps.map(function () { return []; });
+  notes = steps.map(function () { return []; });
+  const n = nets(), names = pinNames();
+  for (const d of wireDefs) n.join(hk(d[3]), hk(d[4]));
+  const owner = {}, body = {};
+  for (const k in things) owner[k] = { who: things[k][0], step: -1 };
+  const cols = Object.assign({}, usedCols);
+  function bad(i, txt) { out[i].push(txt); }
+  const plan = [];
+  steps.forEach(function (s, i) {
+    const hs = s.kind == "end" ? [s.d[3]] : s.kind == "wire" ? [s.d[4]] : holesOf(s);
+    for (const h of hs) {
+      const k = hk(h), why = blockedWhy(h[0], h[1]);
+      if (h[1] < 0 || h[1] > 62 || (!rails[h[0]] && rowIdx[h[0]] == null) || (rails[h[0]] && railT.indexOf(h[1]) < 0)) bad(i, "there's no hole at " + k);
+      if (why) bad(i, holeName(h[0], h[1]) + " is " + why);
+      if (body[k]) bad(i, holeName(h[0], h[1]) + " is under " + body[k]);
+      if (owner[k]) bad(i, holeName(h[0], h[1]) + " already has " + owner[k].who + (owner[k].step >= 0 ? " (step " + (owner[k].step + 1) + ")" : "") + " in it");
+      owner[k] = { who: s.kind == "btn" ? "button " + (s.b + 1) : s.kind == "res" ? "a " + s.n : s.d ? s.d[1].split(",")[0] : "?", step: i };
+    }
+    if (s.kind == "btn") {
+      n.join(hk(["D", s.t]), hk(["G", s.t]));
+      n.join(hk(["D", s.t + 2]), hk(["G", s.t + 2]));
+      for (let t = s.t - 1; t <= s.t + 3; t++) for (const r of ["D", "E", "F", "G"]) {
+        if (t < 0 || (r == "D" || r == "G") && (t == s.t || t == s.t + 2)) continue;
+        const k = hk([r, t]), why = blockedWhy(r, t);
+        if (owner[k]) bad(i, "the body would sit on " + owner[k].who + " in " + holeName(r, t));
+        if (body[k]) bad(i, "it would bump into " + body[k]);
+        if (why) bad(i, "the body would be " + why);
+        body[k] = "button " + (s.b + 1);
+      }
+      plan.push({ i: i, segs: hs.map(function (h) { const p = endPos(h); return [p, p, h]; }) });
+    }
+    if (s.kind == "res") {
+      const len = endPos(s.a).distanceTo(endPos(s.b));
+      if (len < 7.6) bad(i, "the holes are too close, the resistor can't bend into them");
+      else if (len < 10.1) bad(i, "tight bend, the legs would have to bend right at the body");
+      if (len > 26) bad(i, "the legs won't reach that far");
+      const A = endPos(s.a), B = endPos(s.b);
+      for (const k in owner) {
+        const q = k.split(":"), h = [q[0], +q[1]];
+        if (hk(h) == hk(s.a) || hk(h) == hk(s.b)) continue;
+        const c = endPos(h);
+        if (segD(c, c, A, B) < 1.3) bad(i, "it would lie on top of " + owner[k].who + " in " + holeName(h[0], h[1]));
+      }
+      for (const k in body) {
+        const q = k.split(":"), c = endPos([q[0], +q[1]]);
+        if (segD(c, c, A, B) < 2.0) bad(i, "it would run into " + body[k]);
+      }
+      plan.push({ i: i, segs: leadsOf(s.a, s.b), res: true });
+    }
+    if (s.kind == "end") {
+      const c = s.d[1].split(" ")[0];
+      cols[c] = (cols[c] || 0) + 1;
+      if (cols[c] > 2) bad(i, "you only have two " + c + " male to male wires and both are used");
+    }
+    if (s.kind == "wire") {
+      n.join(hk(s.d[3]), hk(s.d[4]));
+      const need = 2 * (HOUSE + 8) + 1.15 * endPos(s.d[3]).distanceTo(endPos(s.d[4]));
+      if (need > WIRE * 1.04) bad(i, "the wire is too short for this, it needs about " + Math.round(need / 10) + " cm");
+      if (n.f(hk(s.d[3])) == n.f(hk(s.d[4])) && stripOf(s.d[3][0], s.d[3][1]).some(function (h) { return hk(h) == hk(s.d[4]); })) bad(i, "both ends are in the same strip, the wire does nothing");
+    }
+    const seen = {};
+    for (const k in names) {
+      const r = n.f(k);
+      if (seen[r] && seen[r] != names[k]) bad(i, "this joins " + seen[r] + " and " + names[k] + " together, that's a short");
+      seen[r] = names[k];
+    }
+  });
+  for (const k in owner) if (owner[k].step >= 0) {
+    for (const k2 in owner) if (k2 != k) {
+      const a = k.split(":"), b = k2.split(":");
+      const near = a[0] == b[0] && Math.abs(a[1] - b[1]) == 1 || a[1] == b[1] && !rails[a[0]] && !rails[b[0]] && Math.abs(rowIdx[a[0]] - rowIdx[b[0]]) == 1;
+      const s1 = steps[owner[k].step], s2 = owner[k2].step >= 0 ? steps[owner[k2].step] : null;
+      if (near && s1.d && (s2 && s2.d || owner[k2].who.indexOf("wire") >= 0) && n.f(k) != n.f(k2)) notes[owner[k].step].push("it sits right next to the " + short(owner[k2].who) + ", hold that one down with a finger while you push.");
+    }
+  }
+  const old = oldRes.map(function (r) { return { i: -1, segs: leadsOf(r[0], r[1]), who: r[2] }; }).concat(oldLegs.map(function (l) { const p = endPos(l[0]); return { i: -1, segs: [[p, p, l[0]]], who: "the " + l[1] + "'s leg" }; }));
+  const all = plan.concat(old);
+  for (let x = 0; x < plan.length; x++) for (let y = x + 1; y < all.length; y++) {
+    if (all[y].i == plan[x].i) continue;
+    for (const p of plan[x].segs) for (const q of all[y].segs) {
+      if (n.f(hk(p[2])) == n.f(hk(q[2]))) continue;
+      const lim = p[0] != p[1] && q[0] != q[1] ? 2.6 : 2.0;
+      if (p[0] == p[1] && q[0] == q[1]) continue;
+      if (segD(p[0], p[1], q[0], q[1]) < lim) bad(plan[x].i, "a bare leg comes within " + segD(p[0], p[1], q[0], q[1]).toFixed(1) + " mm of " + (all[y].who || (steps[all[y].i].kind == "btn" ? "button " + (steps[all[y].i].b + 1) : "the " + steps[all[y].i].n + " from step " + (all[y].i + 1))) + ", keep them apart");
+    }
+  }
+  steps.forEach(function (s, i) {
+    if (s.kind != "btn" && s.kind != "res") return;
+    for (const h of holesOf(s)) {
+      const r = n.f(hk(h));
+      let other = false;
+      for (const k in owner) if (n.f(k) == r && owner[k].step != i) other = true;
+      for (const k in names) if (n.f(k) == r) other = true;
+      if (!other) bad(i, holeName(h[0], h[1]) + " isn't connected to anything");
+    }
+  });
+  return out;
+}
+let notes = [];
+const issues = checkPlan();
+const nIssues = issues.reduce(function (a, b) { return a + b.length; }, 0);
+issues.forEach(function (l, i) { for (const x of l) console.warn("build step " + (i + 1) + ": " + x); });
+console.log("build check: " + nIssues + " problems");
+function ord(n) { return n + (n % 10 == 1 && n != 11 ? "st" : n % 10 == 2 && n != 12 ? "nd" : n % 10 == 3 && n != 13 ? "rd" : "th"); }
+function short(w) { return w.replace(/^ESP pin /, "").split(",")[0]; }
+function whoAt(k) {
+  if (!things[k] || !things[k].length) return null;
+  const w = things[k][0], t = +k.split(":")[1];
+  if (w.indexOf("ESP pin") == 0) return { name: w.slice(8), pin: true };
+  const bs = steps.find(function (x) { return x.kind == "btn" && "button " + (x.b + 1) == w; });
+  if (bs) return { name: w + "'s " + (t == bs.t ? "left" : "right") + " legs", btn: w };
+  const rs = steps.find(function (x) { return x.kind == "res" && x.title == w; });
+  if (rs) {
+    const h = rs.a[1] == t && rs.a[0] == k.split(":")[0] ? rs.a : rs.b, o = h == rs.a ? rs.b : rs.a;
+    return { name: "the " + w.replace(" for the buttons", "") + "'s " + (h[1] == o[1] ? (h == rs.a ? "back" : "front") : h[1] < o[1] ? "left" : "right") + " leg" };
+  }
+  if (w.indexOf("wire") > 0) return { name: "the " + w.split(",")[0] + " (" + w.split(", ")[1] + ")" };
+  return { name: "the " + short(w) };
+}
+function where(h, i) {
+  const r = h[0], t = h[1];
+  const rough = t >= 1 && t <= 61 ? "around the printed " + (r == "fb" || rowIdx[r] >= 7 ? "bottom " + (61 - t) : "top " + (t - 1)) : "at the unnumbered left end";
+  if (rails[r]) return "in the blue − rail right at your edge, " + rough;
+  const above = rowIdx[r] < 5 ? "ABCDE" : "FGHIJ";
+  for (const dr of [1, -1]) {
+    const r2 = Object.keys(rowIdx).find(function (x) { return rowIdx[x] == rowIdx[r] + dr; });
+    if (!r2 || above.indexOf(r2) < 0) continue;
+    const w = whoAt(r2 + ":" + t);
+    if (w && w.pin && dr == -1) return "row " + r + ", right under " + w.name;
+    if (w) return "row " + r + ", the hole " + (dr == 1 ? "behind " : "in front of ") + w.name;
+  }
+  for (const r2 of above) {
+    if (r2 == r || Math.abs(rowIdx[r2] - rowIdx[r]) == 1) continue;
+    const w = whoAt(r2 + ":" + t);
+    if (w && !w.pin) return "row " + r + ", same column as " + w.name;
+  }
+  for (let d = 1; d <= 4; d++) for (const sg of [-1, 1]) {
+    const w = whoAt(r + ":" + (t + sg * d));
+    if (w && !w.pin) return "row " + r + ", " + (d == 1 ? "the hole" : d + " holes") + " " + (sg < 0 ? "right" : "left") + " of " + (w.btn || w.name);
+  }
+  if (t <= 6) return "row " + r + ", the " + ord(t + 1) + " hole from the left end";
+  return "row " + r + ", " + rough;
+}
+function say(s) {
+  const o = { t1: s.txt || "", t2: "", t3: s.tip || "" };
+  if (s.kind == "btn") {
+    o.t1 = "push in button " + (s.b + 1);
+    const w = where(["G", s.t]).replace(/^row G, /, "");
+    o.t2 = "across the middle gap, legs in rows D and G, left legs " + (w.indexOf("the ") == 0 ? "in " : "") + w;
+    o.t3 = "the legs that are far apart go over the gap. if they don't line up, turn it a quarter turn. push on the corners, not the round knob, until it sits flat. it's stiff because of the kinks.";
+  } else if (s.kind == "res") {
+    o.t1 = "put in a " + s.n + " (" + bands[s.n] + ")";
+    o.t2 = "from " + where(s.a) + " to " + (rails[s.b[0]] && s.a[1] == s.b[1] ? "the blue − rail straight in front of it" : s.a[0] == s.b[0] ? "the same row, " + Math.abs(s.b[1] - s.a[1]) + " holes " + (s.b[1] > s.a[1] ? "right" : "left") : where(s.b));
+    o.t3 = "bend both legs straight down near the body and push it in low and flat. either way round is fine. " + (s.why || "");
+  } else if (s.kind == "end") {
+    o.t1 = "take the " + s.d[1].split(" ")[0] + " male to male wire, one end goes in";
+    o.t2 = where(s.d[3]);
+    o.t3 = "push until the black plastic touches the board. " + (s.why || "");
+  } else if (s.kind == "wire") {
+    o.t1 = "the other end of the " + s.d[1].split(" ")[0] + " wire goes in";
+    o.t2 = where(s.d[4]);
+    o.t3 = "let the loop hang off the nearest edge, not over the buttons. " + (s.why || "");
+  } else if (s.kind == "parts") {
+    o.t2 = s.list.join("<br>");
+  } else if (s.kind == "done") {
+    o.t2 = "built on 29.11 and tested on the real board. left = previous mode, middle = next mode, right = on / off.";
+    o.t3 = nIssues ? "the sim found " + nIssues + " problems in this plan, don't build it, tell me." : "sim check passed: no shared holes, no shorts, no blocked holes, every leg connected.";
+  }
+  return o;
+}
+function holesOf(s) {
+  if (s.kind == "btn") return [["D", s.t], ["G", s.t], ["D", s.t + 2], ["G", s.t + 2]];
+  if (s.kind == "res") return [s.a, s.b];
+  if (s.kind == "end") return [s.d[3]];
+  if (s.kind == "wire") return [s.d[4]];
+  return [];
+}
+function makePart(s) { return s.kind == "btn" ? makeBtn(s.t) : s.kind == "res" ? makeRes(s.a, s.b, s.c) : ghostWire(s.d); }
+function hex(c) { return "#" + c.toString(16).padStart(6, "0"); }
+function place(i) {
+  const s = steps[i];
+  if (s.kind == "res" && !s.title) {
+    const k = steps.filter(function (x, j) { return j < i && x.n == s.n; }).length;
+    const many = steps.filter(function (x) { return x.n == s.n; }).length > 1;
+    s.title = (many ? ["first ", "second ", "third ", "fourth "][k] : "") + s.n + " for the buttons";
+  }
+  if (parts[i] || s.kind != "btn" && s.kind != "res" && s.kind != "wire") return;
+  const p = { objs: [], boxN: [] };
+  const b0 = boxes.length;
+  if (s.kind == "wire") {
+    p.w = makeWire(s.d);
+    p.it = p.w.it;
+    p.objs = p.it.meshes.slice();
+    for (const e of [s.d[3], s.d[4]]) {
+      const c = endPos(e);
+      addBox(world, v3(c.x, HOUSE / 2, c.z), v3(1.25, HOUSE / 2, 1.25));
+    }
+    p.it.holes = [s.d[3], s.d[4]];
+    awake = 250;
+  } else {
+    const g = makePart(s);
+    scene.add(g);
+    p.objs = [g];
+    if (s.kind == "btn") {
+      p.it = item("nb" + i, "button " + (s.b + 1), "reads about " + s.v + " on D34 while it's pressed. the two legs facing each other over the trench are joined inside.", "#1c1d20", holesOf(s), "pl");
+      addBox(g, v3(0, 2.4, 0), v3(3.2, 2.6, 4));
+    } else {
+      p.it = item("nr" + i, s.title, s.n == "10k" ? "pulls D34 to 0 when nothing is pressed." : s.n == "220" ? "joins one button's right side to the next one's." : "one step of the staircase, so every button gives a different voltage.", "#5aa7e8", holesOf(s), "pl");
+      addBox(g, v3(0, 2, 0), v3(endPos(s.a).distanceTo(endPos(s.b)) / 2, 2, 1.3));
+    }
+    own(p.it, g);
+    squash(p.it, g);
+    if (s.kind == "btn") {
+      p.cap = g.userData.cap;
+      for (const m of p.it.meshes) m.userData.btn = i;
+    }
+  }
+  for (const m of p.it.meshes) pickables.push(m);
+  p.boxN = boxes.slice(b0);
+  addLi(p.it);
+  parts[i] = p;
+}
+function cut(list, x) { const k = list.indexOf(x); if (k >= 0) list.splice(k, 1); }
+function wipe(o) {
+  o.traverse(function (m) { if (m.isMesh) { m.geometry.dispose(); m.material.dispose(); } });
+  o.removeFromParent();
+}
+function unplace(i) {
+  const p = parts[i];
+  if (!p) return;
+  if (selected == p.it) select(null);
+  for (const m of p.it.meshes) cut(pickables, m);
+  for (const o of p.objs) wipe(o);
+  for (const b of p.boxN) cut(boxes, b);
+  if (p.w) { cut(wires, p.w); awake = 150; }
+  if (p.cap) cut(single, p.cap);
+  for (const h of p.it.holes) cut(things[h[0] + ":" + h[1]], p.it.title);
+  cut(items, p.it);
+  document.getElementById("li_" + p.it.key).remove();
+  parts[i] = null;
+}
+const beamM = new THREE.MeshBasicMaterial({ color: 0xffd23f, transparent: true, opacity: 0.45, depthWrite: false, toneMapped: false });
+const extra = new THREE.Group();
+scene.add(extra);
+function beam(p) {
+  const b = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 34, 8), beamM);
+  b.position.set(p.x, 17, p.z);
+  extra.add(b);
+}
+function tag(txt, p, k, dz) {
+  const c = document.createElement("canvas");
+  c.width = 256;
+  c.height = 64;
+  const g = c.getContext("2d");
+  g.fillStyle = "#ffd23f";
+  g.beginPath();
+  g.roundRect(4, 4, 248, 56, 16);
+  g.fill();
+  g.fillStyle = "#111";
+  g.font = "bold 38px sans-serif";
+  g.textAlign = "center";
+  g.textBaseline = "middle";
+  g.fillText(txt, 128, 34);
+  const tx = new THREE.CanvasTexture(c);
+  tx.colorSpace = THREE.SRGBColorSpace;
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, depthTest: false, toneMapped: false }));
+  s.position.set(p.x, 3, p.z + dz);
+  s.scale.set(k, k / 4, 1);
+  s.renderOrder = 5;
+  extra.add(s);
+}
+function icon(s) {
+  let t = "";
+  if (s.kind == "res") {
+    t = "<line x1='5' y1='31' x2='195' y2='31' stroke='#bbb' stroke-width='4'/><rect x='45' y='14' width='110' height='34' rx='14' fill='#5aa7e8'/>";
+    const x = [56, 74, 90, 106, 136];
+    for (let k = 0; k < 5; k++) t += "<rect x='" + x[k] + "' y='14' width='9' height='34' fill='" + hex(s.c[k]) + "'/>";
+  } else if (s.kind == "btn") {
+    t = "<rect x='74' y='5' width='52' height='52' rx='5' fill='#2b2d31' stroke='#999' stroke-width='3'/><circle cx='100' cy='31' r='15' fill='#111' stroke='#666'/>";
+    for (const x of [78, 116]) t += "<rect x='" + x + "' y='-2' width='6' height='8' fill='#ccc'/><rect x='" + x + "' y='56' width='6' height='8' fill='#ccc'/>";
+  } else if (s.d) {
+    const c = hex(s.d[2]);
+    t = "<path d='M44 31 C80 0 120 62 156 31' fill='none' stroke='" + c + "' stroke-width='7'/>";
+    t += "<rect x='14' y='24' width='30' height='14' fill='#111' stroke='#777'/><rect x='156' y='24' width='30' height='14' fill='#111' stroke='#777'/><line x1='0' y1='31' x2='14' y2='31' stroke='#ccc' stroke-width='4'/><line x1='186' y1='31' x2='200' y2='31' stroke='#ccc' stroke-width='4'/>";
+  } else if (s.kind == "usb") {
+    t = "<rect x='60' y='16' width='62' height='30' rx='5' fill='#111' stroke='#777'/><rect x='122' y='22' width='24' height='18' fill='#bbb'/><path d='M60 31 H10' stroke='#555' stroke-width='7'/><path d='M20 6 L180 58' stroke='#e04040' stroke-width='6'/>";
+  } else t = "<path d='M70 32 L92 52 L134 10' fill='none' stroke='#37d06b' stroke-width='10'/>";
+  return "<svg viewBox='0 0 200 62'>" + t + "</svg>";
+}
+function fade(on) {
+  for (const w of wires) for (const m of w.it.meshes) {
+    if (m.material.transparent == on) continue;
+    m.material.transparent = on;
+    m.material.opacity = on ? 0.15 : 1;
+    m.material.depthWrite = !on;
+    m.material.needsUpdate = true;
+  }
+}
+function clearGhost() {
+  fade(false);
+  if (ghost) wipe(ghost);
+  ghost = null;
+  for (const o of extra.children.slice()) {
+    if (o.isSprite) { o.material.map.dispose(); o.material.dispose(); }
+    else o.geometry.dispose();
+    extra.remove(o);
+  }
+}
+function showStep() {
+  clearGhost();
+  const s = steps[cur], hs = holesOf(s);
+  for (let i = 0; i < steps.length; i++) if (i < cur) place(i); else unplace(i);
+  renderer.shadowMap.needsUpdate = true;
+  draw = Math.max(draw, 4);
+  if (!building) return;
+  if (selected) select(null);
+  info.style.display = "none";
+  let st = [];
+  for (const h of hs) if (!rails[h[0]]) st = st.concat(stripOf(h[0], h[1]));
+  setHoles(hiMesh, st);
+  setHoles(hi2, hs);
+  document.getElementById("bic").innerHTML = s.kind == "parts" ? "" : icon(s);
+  const o = say(s);
+  let html = "<div class='bn'>step " + (cur + 1) + " of " + steps.length + "</div><div class='t1'>" + o.t1 + "</div>";
+  if (o.t2) html += "<div class='t2'>" + o.t2 + "</div>";
+  if (o.t3) html += "<div class='t3'>" + o.t3 + "</div>";
+  for (const x of notes[cur]) html += "<div class='t3'>" + x + "</div>";
+  for (const x of issues[cur]) html += "<div class='bad'>⚠ " + x + "</div>";
+  document.getElementById("btx").innerHTML = html;
+  const dots = document.getElementById("bdots");
+  dots.innerHTML = "";
+  for (let i = 0; i < steps.length; i++) {
+    const e = document.createElement("i");
+    e.className = i < cur ? "d" : i == cur ? "c" : "";
+    e.onclick = function () { cur = i; showStep(); };
+    dots.appendChild(e);
+  }
+  if (s.back) fade(true);
+  if (s.kind == "usb" && snapped) unplug();
+  const c = v3(0, 0, 0);
+  let span = 0;
+  if (hs.length) {
+    ghost = makePart(s);
+    gT = performance.now();
+    ghost.traverse(function (o) {
+      if (!o.isMesh) return;
+      o.castShadow = false;
+      o.material.emissive.copy(o.material.color).multiplyScalar(o.material.metalness > 0.5 ? 0.25 : 0.5);
+    });
+    ghost.userData.y = ghost.position.y;
+    scene.add(ghost);
+    for (const h of hs) { c.add(endPos(h)); beam(endPos(h)); }
+    c.multiplyScalar(1 / hs.length);
+    for (const h of hs) span = Math.max(span, endPos(h).distanceTo(c) * 2);
+    if (s.tag) tag(s.tag, endPos(hs[0]), 15, s.back ? -14 : 13);
+  } else if (s.kind == "usb") c.copy(mouth);
+  else c.set(colX(20), 0, 0);
+  const d = s.kind == "done" ? 170 : s.kind == "usb" ? 110 : Math.max(62, span * 1.25 + 45);
+  const tt = c.clone().add(v3(s.back ? d * 0.1 : -d * 0.1, 4, s.back ? -d * 0.1 : d * 0.1));
+  fly = { p0: camera.position.clone(), t0: controls.target.clone(), p1: tt.clone().add(v3(0, d * 0.8, d * (s.back ? -0.7 : 0.7))), t1: tt, k: 0 };
+}
+function setBuild(on) {
+  building = on;
+  document.getElementById("bb").style.display = on ? "flex" : "none";
+  if (on) { showStep(); return; }
+  clearGhost();
+  setHoles(hiMesh, []);
+  setHoles(hi2, []);
+  draw = Math.max(draw, 20);
+}
+document.getElementById("bgo").onclick = function () { setBuild(!building); };
+document.getElementById("bx").onclick = function () { setBuild(false); };
+document.getElementById("bn").onclick = function () {
+  if (cur == steps.length - 1) { setBuild(false); return; }
+  cur++;
+  showStep();
+};
+document.getElementById("bp").onclick = function () { if (cur > 0) { cur--; showStep(); } };
+addEventListener("keydown", function (e) {
+  if (!building || e.target.tagName == "INPUT") return;
+  if (e.key == "ArrowRight" && cur < steps.length - 1) { cur++; showStep(); }
+  if (e.key == "ArrowLeft" && cur > 0) { cur--; showStep(); }
+});
+function ghostTick() {
+  if (!ghost) return;
+  const t = ((performance.now() - gT) % 2400) / 2400;
+  let y = 0;
+  if (t < 0.5) y = Math.pow(1 - t / 0.5, 2) * 26;
+  else if (t > 0.9) y = (t - 0.9) / 0.1 * 26;
+  ghost.position.y = ghost.userData.y + y;
+  beamM.opacity = 0.2 + 0.3 * Math.min(1, y / 13);
+  draw = Math.max(draw, 2);
+}
+function wired() {
+  for (let i = 0; i < steps.length; i++) if (!parts[i] && (steps[i].kind == "btn" || steps[i].kind == "res" || steps[i].kind == "wire")) return false;
+  return true;
+}
+function press(i) {
+  held = parts[i];
+  held.cap.position.y -= 0.7;
+  draw = Math.max(draw, 4);
+  if (!booted || !wired()) return;
+  if (steps[i].b == 2) setMode(mode == "off" ? "on" : "off");
+  else setMode(modeList[(modeList.indexOf(mode) + (steps[i].b == 0 ? 8 : 1)) % 9]);
+  send(mode);
+}
+function release() {
+  if (!held) return;
+  held.cap.position.y += 0.7;
+  held = null;
+  draw = Math.max(draw, 4);
+}
+cur = steps.length - 1;
+for (let i = 0; i < cur; i++) place(i);
+
 const t0 = performance.now();
 for (let s = 0; s < 700; s++) step();
 console.log("preroll ms " + Math.round(performance.now() - t0));
@@ -2616,6 +3197,910 @@ scene.traverse(function (o) {
   if (o.geometry.boundingSphere.radius * Math.max(o.scale.x, o.scale.y, o.scale.z) < 1.6) o.castShadow = false;
 });
 
+const stock = { "220": 10, "1k": 10, "10k": 10, red: 5, yellow: 5, green: 5, rgb: 2, btn: 6, pot: 1, act: 1, pas: 1, ldr: 1 };
+const wcols = { brown: 0x7a4a22, red: 0xd42222, orange: 0xf07a1a, yellow: 0xf0cf1e, green: 0x0f8a68, blue: 0x1d3fd6, purple: 0x7d3fc4, grey: 0x8f8f8f, white: 0xe9e9e6, black: 0x262626 };
+const ohms = { "220": 220, "1k": 1000, "10k": 10000 };
+const resCols = { "220": R220, "1k": K1, "10k": K10 };
+const trayList = [["220", "220", "res", "220"], ["1k", "1k", "res", "1k"], ["10k", "10k", "res", "10k"], ["red", "red LED", "led", "red"], ["yellow", "yellow LED", "led", "yellow"], ["green", "green LED", "led", "green"], ["rgb", "RGB LED", "rgb"], ["btn", "button", "btn"], ["pot", "10k pot", "pot"], ["act", "active buzzer", "act"], ["pas", "passive buzzer", "pas"], ["ldr", "light sensor", "ldr"]];
+const asks = {
+  res: ["click a hole for one leg", "now the other leg, at least 3 holes away"],
+  led: ["click the hole for the long leg (+)", "now the short leg (−), right next to it"],
+  rgb: ["click the hole for the red leg", "now the long leg (GND), next to it", "now the green leg", "now the blue leg"],
+  wire: ["click a hole for one end", "now the other end"],
+  btn: ["click a hole in row D or G for the left legs. the button sits over the middle gap with its legs in rows D and G, that column and the one 2 to the right"],
+  ldr: ["click where AO goes. DO, GND and VCC go in the 3 holes to its right"],
+  pot: ["click where the left leg goes. the legs are every other hole"],
+  act: ["click where + goes. − goes 2 holes to the right"],
+  pas: ["click where + goes. − goes 2 holes to the right"]
+};
+const legsFor = { res: 2, led: 2, rgb: 4, wire: 2 };
+const pinNet = {};
+backPins.forEach(function (n, i) { pinNet[n] = "a" + (48 + i); });
+frontPins.forEach(function (n, i) { pinNet[n] = "f" + (48 + i); });
+const ledRGB = { red: [1, 0.08, 0.04], yellow: [1, 0.7, 0.04], green: [0.15, 1, 0.2] };
+const rgbCh = [[1, 0, 0], [0, 1, 0.1], [0.05, 0.2, 1]];
+const hiBad = new THREE.InstancedMesh(new THREE.PlaneGeometry(2.0, 2.0), new THREE.MeshBasicMaterial({ color: 0xff4040, transparent: true, opacity: 0.8, depthWrite: false }), 40);
+hiBad.rotation.x = -Math.PI / 2;
+hiBad.position.y = 0.1;
+hiBad.count = 0;
+hiBad.frustumCulled = false;
+scene.add(hiBad);
+
+let sand = null, sbPick = [], tool = "hand", hand = null, legsIn = [], occ = {}, topo = 0, unlimited = false;
+let sol = null, sbLast = "", sbWarn = [], sbHint = [], sbShort = "", sbReset = false, sbFloat35 = true, v35 = 0, v34 = 0, float34 = true, lastBand = 0;
+let beepAt = -1e9, potPos = 0.5, hoverP = null, pressP = null, hidden = [];
+const tones = new Map();
+const sbEl = document.getElementById("sb"), smsg = document.getElementById("smsg"), sread = document.getElementById("sread");
+
+function myBoard() {
+  const ps = [];
+  ps.push({ k: "ldr", h: [["J", 38], ["J", 39], ["J", 40], ["J", 41]] });
+  ps.push({ k: "pas", h: [["F", 30], ["F", 32]] });
+  ps.push({ k: "res", v: "220", h: [["J", 27], ["J", 30]] });
+  for (const t of [18, 16, 14]) ps.push({ k: "res", v: "220", h: [["F", t], ["E", t]] });
+  ps.push({ k: "rgb", h: [["H", 18], ["H", 17], ["H", 16], ["H", 14]] });
+  for (const d of wireDefs) ps.push({ k: "wire", v: d[1].split(" ")[0], h: [d[3], d[4]] });
+  for (const s of steps) {
+    if (s.kind == "btn") ps.push({ k: "btn", h: holesOf(s) });
+    if (s.kind == "res") ps.push({ k: "res", v: s.n, h: [s.a, s.b] });
+    if (s.kind == "wire") ps.push({ k: "wire", v: s.d[1].split(" ")[0], h: [s.d[3], s.d[4]] });
+  }
+  return ps;
+}
+function fresh(q) { return { k: q.k, v: q.v, h: q.h, dead: q.dead || [] }; }
+function bare(p) { return { k: p.k, v: p.v, h: p.h, dead: p.dead }; }
+function skey(p) { return p.k == "res" || p.k == "led" ? p.v : p.k == "wire" ? "w_" + p.v : p.k; }
+function spare(key) {
+  let n = key.startsWith("w_") ? 2 : stock[key];
+  for (const p of sand) if (skey(p) == key) n--;
+  if (hand && hand.from && skey(hand) == key) n--;
+  return n;
+}
+function pname(p) {
+  if (p.k == "res") return p.v + " resistor";
+  if (p.k == "led") return p.v + " LED";
+  if (p.k == "wire") return p.v + " wire (male to male)";
+  return { rgb: "RGB LED", btn: "button", pot: "10k pot", act: "active buzzer", pas: "passive buzzer", ldr: "light sensor" }[p.k];
+}
+function legName(p, i) {
+  const nm = pname(p);
+  if (p.k == "led") return nm + (i == 0 ? " + leg" : " − leg");
+  if (p.k == "rgb") return "RGB " + ["red", "GND", "green", "blue"][i] + " leg";
+  if (p.k == "ldr") return "sensor " + ["AO", "DO", "GND", "VCC"][i];
+  if (p.k == "pot") return "pot " + ["left", "middle", "right"][i] + " leg";
+  if (p.k == "act" || p.k == "pas") return nm + (i == 0 ? " +" : " −");
+  if (p.k == "wire") return p.v + " wire end";
+  return nm + " leg";
+}
+function nk(h) { return rails[h[0]] ? h[0] + (h[1] < 31.5 ? "L" : "R") : (rowIdx[h[0]] < 5 ? "a" : "f") + h[1]; }
+function pinAt(h) {
+  if (rails[h[0]] || h[1] < 48) return "";
+  return rowIdx[h[0]] >= 7 ? frontPins[h[1] - 48] : backPins[h[1] - 48];
+}
+
+function makeLed(p) {
+  const g = new THREE.Group();
+  const n = p.h.length;
+  let cx = 0, cz = 0;
+  for (const h of p.h) { cx += colX(h[1]) / n; cz += rowZ(h[0]) / n; }
+  const head = new THREE.Group();
+  head.position.set(cx, 9, cz);
+  g.add(head);
+  const tint = p.k == "rgb" ? 0xf4f6ff : { red: 0xff5a4a, yellow: 0xffd75a, green: 0x6aff7a }[p.v];
+  const sh = new THREE.MeshPhysicalMaterial({ color: tint, roughness: 0.15, transparent: true, opacity: 0.55, clearcoat: 1, depthWrite: false });
+  cyl(2.9, 1, sh, 0, 0.5, 0, head, 32);
+  cyl(2.5, 5.2, sh, 0, 3.6, 0, head, 32);
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(2.5, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2), sh);
+  dome.position.y = 6.2;
+  head.add(dome);
+  const core = new THREE.Mesh(new THREE.SphereGeometry(1.6, 16, 12), new THREE.MeshBasicMaterial({ color: 0x000000, toneMapped: false }));
+  core.position.y = 4.4;
+  core.visible = false;
+  head.add(core);
+  const gl = smdGlow(0xffffff, core, 16);
+  gl.material.toneMapped = false;
+  for (let i = 0; i < n; i++) {
+    const hx = colX(p.h[i][1]), hz = rowZ(p.h[i][0]);
+    const bx = cx + (i - (n - 1) / 2) * (n == 2 ? 1.27 : 0.9);
+    leg([v3(hx, -0.5, hz), v3(hx, 2.5, hz), v3((hx + bx) / 2, 6, (hz + cz) / 2), v3(bx, 9, cz)], g, 0.25);
+  }
+  g.userData = { core: core, glow: gl, sh: sh, tint: tint };
+  return g;
+}
+function makePot(p) {
+  const g = new THREE.Group();
+  g.position.copy(endPos(p.h[0])).add(endPos(p.h[2])).multiplyScalar(0.5);
+  box(12.5, 6, 10, mat(0x2b62c4, 0.5), 0, 4.5, 0, g);
+  cyl(3.5, 2, mat(0xb9bcc0, 0.35, 0.8), 0, 8.5, 0, g, 24);
+  const knob = new THREE.Group();
+  knob.position.y = 9.5;
+  g.add(knob);
+  cyl(2.9, 8, mat(0x18191b, 0.55), 0, 4, 0, knob, 24);
+  box(0.6, 0.3, 2.6, mat(0xeeeeee, 0.4), 0, 8.05, 1.3, knob);
+  for (const h of p.h) {
+    const x = colX(h[1]) - g.position.x;
+    leg([v3(x, -0.5, 0), v3(x, 1.6, 0)], g, 0.35);
+  }
+  g.userData = { knob: knob };
+  return g;
+}
+function makeBuz(p) {
+  const g = new THREE.Group();
+  g.position.copy(endPos(p.h[0])).add(endPos(p.h[1])).multiplyScalar(0.5);
+  cyl(6, 8.5, mat(0x161616, 0.55), 0, 4.75, 0, g, 40);
+  if (p.k == "act") cyl(4.2, 0.1, mat(0xeeeeee, 0.6), 0, 9.05, 0, g, 28);
+  else cyl(1.3, 0.2, mat(0x050505, 0.9), 0, 9.05, 0, g, 20);
+  box(1.6, 0.1, 0.4, mat(0xdddddd, 0.5), -3.6, 9.12, 0, g);
+  box(0.4, 0.1, 1.6, mat(0xdddddd, 0.5), -3.6, 9.12, 0, g);
+  leg([v3(-2.54, -0.5, 0), v3(-2.54, 0.6, 0)], g, 0.3);
+  leg([v3(2.54, -0.5, 0), v3(2.54, 0.6, 0)], g, 0.3);
+  return g;
+}
+function makeLdr(p) {
+  const keep = [];
+  sensor.traverse(function (o) { keep.push([o, o.userData]); o.userData = {}; });
+  const g = sensor.clone(true);
+  for (const k of keep) k[0].userData = k[1];
+  const a = [], b = [];
+  sensor.traverse(function (o) { a.push(o); });
+  g.traverse(function (o) { b.push(o); });
+  const u = { clone: true };
+  for (let i = 0; i < a.length; i++) {
+    if (a[i] == sPwr || a[i] == sDo) {
+      b[i].material = b[i].material.clone();
+      b[i].material.emissiveIntensity = 0;
+      u[a[i] == sPwr ? "pwr" : "dout"] = b[i];
+    }
+    if (a[i] == gSPwr || a[i] == gSDo) {
+      b[i].visible = false;
+      u[a[i] == gSPwr ? "gp" : "gd"] = b[i];
+    }
+  }
+  g.userData = u;
+  g.visible = true;
+  g.position.set(colX(p.h[0][1] + 1.5), 0, rowZ(p.h[0][0]));
+  return g;
+}
+function sbBuild(p) {
+  let g;
+  if (p.k == "res") g = makeRes(p.h[0], p.h[1], resCols[p.v]);
+  else if (p.k == "wire") g = ghostWire(["", "", wcols[p.v], p.h[0], p.h[1]]);
+  else if (p.k == "btn") g = makeBtn(p.h[0][1]);
+  else if (p.k == "led" || p.k == "rgb") g = makeLed(p);
+  else if (p.k == "pot") g = makePot(p);
+  else if (p.k == "act" || p.k == "pas") g = makeBuz(p);
+  else g = makeLdr(p);
+  scene.add(g);
+  p.g = g;
+  g.traverse(function (o) { if (o.isMesh) { o.userData.sp = p; sbPick.push(o); } });
+}
+function sbDrop(p) {
+  if (!p.g) return;
+  scene.remove(p.g);
+  if (p.g.userData.cap) cut(single, p.g.userData.cap);
+  const own = !p.g.userData.clone;
+  p.g.traverse(function (o) {
+    if (!o.isMesh) return;
+    cut(sbPick, o);
+    if (own) o.geometry.dispose();
+  });
+  p.g = null;
+  const t = tones.get(p);
+  if (t) { t.o.stop(); tones.delete(p); }
+}
+
+function holeErr(h) {
+  if (!h) return "that's not a hole";
+  if (h[1] < 0 || h[1] > 62) return "that runs off the end of the board";
+  if (rails[h[0]] && !railT.includes(h[1])) return "the rail has no hole there";
+  if (!rails[h[0]] && h[0] != "J" && h[1] >= 45) return "that hole is under the ESP";
+  const o = occ[hk(h)];
+  if (o) return "the " + o + " is already in that hole";
+  return "";
+}
+function btnBody(t) {
+  const out = [];
+  for (let c = Math.max(0, t - 1); c <= Math.min(62, t + 3); c++) for (const r of ["D", "E", "F", "G"]) if (!((r == "D" || r == "G") && (c == t || c == t + 2))) out.push([r, c]);
+  return out;
+}
+function fixed(k) { return k == "btn" || k == "ldr" || k == "pot" || k == "act" || k == "pas"; }
+function foot(k, h) {
+  const r = h[0], t = h[1];
+  if (k == "btn") return r == "D" || r == "G" ? [["D", t], ["G", t], ["D", t + 2], ["G", t + 2]] : null;
+  if (rails[r]) return null;
+  if (k == "ldr") return [[r, t], [r, t + 1], [r, t + 2], [r, t + 3]];
+  if (k == "pot") return [[r, t], [r, t + 2], [r, t + 4]];
+  return [[r, t], [r, t + 2]];
+}
+function footErr(k, f) {
+  if (!f) return k == "btn" ? "the button sits across the middle gap with legs in rows D and G, so click a hole in one of those" : "that can't go in a rail";
+  for (const h of f) { const e = holeErr(h); if (e) return e; }
+  if (k == "btn") for (const q of btnBody(f[0][1])) {
+    if (q[1] >= 45) return "the button would bump into the ESP";
+    const o = occ[hk(q)];
+    if (o) return "the button's body would sit on the " + o;
+  }
+  return "";
+}
+function legErr(ho) {
+  const e = holeErr(ho);
+  if (e) return e;
+  for (const q of legsIn) if (q[0] == ho[0] && q[1] == ho[1]) return "you already used that hole";
+  if (!legsIn.length) return "";
+  const d = endPos(ho).distanceTo(endPos(legsIn[legsIn.length - 1]));
+  if (hand.k == "res" && d < 7.6) return "too close. the body is about 6.6 mm long, so the legs have to be at least 3 holes apart";
+  if (hand.k == "res" && d > 26) return "too far, the legs won't reach";
+  if ((hand.k == "led" || hand.k == "rgb") && d > 7.7) return "too far. LED legs only bend about 3 holes apart";
+  if (hand.k == "wire" && d > 120) return "the wire won't reach that far";
+  return "";
+}
+function ask() {
+  if (!hand) return "";
+  const a = asks[hand.k];
+  return "placing the " + pname(hand) + ": " + a[Math.min(legsIn.length, a.length - 1)] + ". Esc cancels";
+}
+function setMsg(t, bad) {
+  smsg.textContent = t || "";
+  smsg.className = bad ? "bad" : "";
+}
+function note(p) {
+  if ((p.k == "res" || p.k == "wire" || p.k == "led") && nk(p.h[0]) == nk(p.h[1])) return "heads up, both ends are in the same strip, so it's shorted out and does nothing";
+  return "";
+}
+
+function changed() {
+  occ = {};
+  for (const p of sand) {
+    p.h.forEach(function (h, i) { occ[hk(h)] = legName(p, i); });
+    if (p.k == "btn") for (const q of btnBody(p.h[0][1])) occ[hk(q)] = "button's body";
+  }
+  topo++;
+  localStorage.setItem("sandbox2", JSON.stringify(sand.map(bare)));
+  tray();
+  renderer.shadowMap.needsUpdate = true;
+  draw = Math.max(draw, 4);
+}
+function startPlace(k, v) {
+  cancel();
+  if (!unlimited && spare(skey({ k: k, v: v })) <= 0) { setMsg("you don't have any more of those. tick unlimited parts if you want extra", true); return; }
+  hand = { k: k, v: v, from: null };
+  legsIn = [];
+  setMsg(ask());
+  tray();
+}
+function cancel() {
+  if (!hand) return;
+  const f = hand.from;
+  hand = null;
+  legsIn = [];
+  if (f) { sand.push(f); sbBuild(f); changed(); }
+  setHoles(hiMesh, []);
+  setHoles(hi2, []);
+  setHoles(hiBad, []);
+  setMsg("");
+  tray();
+}
+function finish(hs) {
+  const p = { k: hand.k, v: hand.v, h: hs.map(function (h) { return [h[0], h[1]]; }), dead: hand.from ? hand.from.dead : [] };
+  hand = null;
+  legsIn = [];
+  sand.push(p);
+  sbBuild(p);
+  changed();
+  setHoles(hiMesh, []);
+  setHoles(hi2, []);
+  setHoles(hiBad, []);
+  setMsg(note(p) || "the " + pname(p) + " is in. hover it to see what it's doing");
+}
+function takeOut(p, keep) {
+  cut(sand, p);
+  sbDrop(p);
+  if (keep) { hand = { k: p.k, v: p.v, from: p }; legsIn = []; }
+  changed();
+  setMsg(keep ? "picked up the " + pname(p) + ". " + ask().replace(/^placing the [^:]*: /, "") + ", Esc puts it back" : "took out the " + pname(p) + ", it's back in your parts");
+}
+function loadParts(list) {
+  cancel();
+  for (const p of sand) sbDrop(p);
+  sand = list.map(fresh);
+  for (const p of sand) sbBuild(p);
+  changed();
+}
+
+function tray() {
+  const st = document.getElementById("stray");
+  st.innerHTML = "";
+  for (const q of trayList) {
+    const b = document.createElement("button");
+    const n = Math.max(0, spare(q[0]));
+    b.textContent = q[1] + (unlimited ? "" : " (" + n + ")");
+    b.disabled = !unlimited && n <= 0;
+    if (hand && !hand.from && skey(hand) == q[0]) b.classList.add("on");
+    b.onclick = function () { startPlace(q[2], q[3]); };
+    st.appendChild(b);
+  }
+  const sel = document.getElementById("swc"), was = sel.value;
+  sel.innerHTML = "";
+  for (const c in wcols) {
+    const o = document.createElement("option");
+    const n = Math.max(0, spare("w_" + c));
+    o.value = c;
+    o.textContent = c + (unlimited ? "" : " (" + n + " left)");
+    o.disabled = !unlimited && n <= 0;
+    sel.appendChild(o);
+  }
+  if (was && !sel.querySelector("option[value=" + was + "]").disabled) sel.value = was;
+  else { const o = sel.querySelector("option:not([disabled])"); if (o) sel.value = o.value; }
+  const wb = document.getElementById("swb");
+  wb.disabled = !unlimited && spare("w_" + sel.value) <= 0;
+  wb.classList.toggle("on", !!(hand && !hand.from && hand.k == "wire"));
+  document.getElementById("spotw").style.display = sand.some(function (p) { return p.k == "pot"; }) ? "inline" : "none";
+  for (const t of ["hand", "move", "del"]) document.getElementById("t_" + t).classList.toggle("on", tool == t);
+}
+function slots() {
+  const ss = document.getElementById("sslots");
+  ss.innerHTML = "";
+  for (let i = 1; i <= 3; i++) {
+    const s = document.createElement("button");
+    s.textContent = "save " + i;
+    s.onclick = function () { localStorage.setItem("sbslot" + i, JSON.stringify(sand.map(bare))); setMsg("saved to slot " + i); slots(); };
+    const l = document.createElement("button");
+    l.textContent = "load " + i;
+    l.disabled = !localStorage.getItem("sbslot" + i);
+    l.onclick = function () { loadParts(JSON.parse(localStorage.getItem("sbslot" + i))); setMsg("loaded slot " + i); };
+    ss.append(s, l);
+  }
+}
+
+function ldrOhms() {
+  const lux = +luxEl.value;
+  const raw = Math.max(80, Math.min(4090, 3880 - lux * 33 - lux * lux * 0.05));
+  const v = raw / 4095 * 3.1;
+  return 10000 * v / (3.3 - v);
+}
+function dio(vf, v) {
+  const nvt = 0.05, is = 0.02 / Math.exp(vf / nvt), vm = vf + 0.2;
+  if (v > vm) {
+    const e = Math.exp(vm / nvt), g = is * e / nvt;
+    return [is * (e - 1) + g * (v - vm), g];
+  }
+  const e = Math.exp(v / nvt);
+  return [is * (e - 1), is * e / nvt + 1e-12];
+}
+function netsOf() {
+  const u = {};
+  function f(x) { if (u[x] == undefined) u[x] = x; while (u[x] != x) x = u[x]; return x; }
+  function j(a, b) { a = f(a); b = f(b); if (a != b) u[a] = b; }
+  j("f61", "a61");
+  for (const p of sand) {
+    if (p.k == "wire") j(nk(p.h[0]), nk(p.h[1]));
+    if (p.k == "btn") {
+      j(nk(p.h[0]), nk(p.h[1]));
+      j(nk(p.h[2]), nk(p.h[3]));
+      if (p.down) j(nk(p.h[0]), nk(p.h[2]));
+    }
+  }
+  return f;
+}
+function elems(f) {
+  const el = [];
+  let xi = 0;
+  function n(h) { return f(nk(h)); }
+  function x() { xi++; return "x" + xi; }
+  for (const p of sand) {
+    const h = p.h;
+    if (p.k == "res") el.push(["R", n(h[0]), n(h[1]), 1 / ohms[p.v], p, 0]);
+    else if (p.k == "led" && !p.dead[0]) {
+      const m = x();
+      el.push(["R", n(h[0]), m, 1 / 15, p, -1]);
+      el.push(["D", m, n(h[1]), { red: 2.0, yellow: 2.05, green: 2.2 }[p.v], p, 0]);
+    } else if (p.k == "rgb") {
+      const legs = [0, 2, 3], vf = [2.0, 3.0, 3.05];
+      for (let c = 0; c < 3; c++) {
+        if (p.dead[c]) continue;
+        const m = x();
+        el.push(["R", n(h[legs[c]]), m, 1 / 15, p, -1]);
+        el.push(["D", m, n(h[1]), vf[c], p, c]);
+      }
+    } else if (p.k == "pot") {
+      el.push(["R", n(h[0]), n(h[1]), 1 / (10000 * potPos + 2), p, 0]);
+      el.push(["R", n(h[1]), n(h[2]), 1 / (10000 * (1 - potPos) + 2), p, 1]);
+    } else if (p.k == "pas") el.push(["R", n(h[0]), n(h[1]), 1 / 16, p, 0]);
+    else if (p.k == "act") {
+      const m = x();
+      el.push(["D", n(h[0]), m, 0.7, p, 0]);
+      el.push(["R", m, n(h[1]), 1 / 130, p, -1]);
+    } else if (p.k == "ldr") {
+      const ao = n(h[0]), dO = n(h[1]), gn = n(h[2]), vc = n(h[3]);
+      el.push(["R", vc, ao, 1 / 10000, p, -1]);
+      el.push(["R", ao, gn, 1 / ldrOhms(), p, -1]);
+      const m1 = x(), m2 = x();
+      el.push(["R", vc, m1, 1 / 1000, p, -1]);
+      el.push(["D", m1, gn, 1.9, p, 0]);
+      el.push(["R", vc, dO, 1 / 10000, p, -1]);
+      el.push(["R", vc, m2, 1 / 1000, p, -1]);
+      el.push(["D", m2, dO, 1.9, p, 1]);
+      if (p.cmp) el.push(["R", dO, gn, 1 / 20, p, -1]);
+    }
+  }
+  return el;
+}
+function gauss(A, b, n) {
+  for (let c = 0; c < n; c++) {
+    let p = c;
+    for (let r = c + 1; r < n; r++) if (Math.abs(A[r * n + c]) > Math.abs(A[p * n + c])) p = r;
+    if (p != c) {
+      for (let k = 0; k < n; k++) { const t = A[c * n + k]; A[c * n + k] = A[p * n + k]; A[p * n + k] = t; }
+      const t = b[c]; b[c] = b[p]; b[p] = t;
+    }
+    const d = A[c * n + c];
+    for (let r = c + 1; r < n; r++) {
+      const m = A[r * n + c] / d;
+      if (!m) continue;
+      for (let k = c; k < n; k++) A[r * n + k] -= m * A[c * n + k];
+      b[r] -= m * b[c];
+    }
+  }
+  const x = new Float64Array(n);
+  for (let r = n - 1; r >= 0; r--) {
+    let s = b[r];
+    for (let k = r + 1; k < n; k++) s -= A[r * n + k] * x[k];
+    x[r] = s / A[r * n + r];
+  }
+  return x;
+}
+function newton(el, src, idx, n, x0) {
+  function ix(r) { const i = idx.get(r); return i == undefined ? -1 : i; }
+  const ea = el.map(function (e) { return [e[0] == "D", ix(e[1]), ix(e[2]), e[3]]; });
+  const sa = src.map(function (s) { return [ix(s[0]), s[1], s[2]]; });
+  const x = x0 ? Float64Array.from(x0) : new Float64Array(n);
+  const G = new Float64Array(n * n), I = new Float64Array(n);
+  for (let it = 0; it < 120; it++) {
+    G.fill(0);
+    I.fill(0);
+    for (let i = 0; i < n; i++) G[i * n + i] = 1e-9;
+    for (const e of ea) {
+      const a = e[1], b = e[2];
+      let g = e[3];
+      if (e[0]) {
+        const vd = (a >= 0 ? x[a] : 0) - (b >= 0 ? x[b] : 0);
+        const d = dio(e[3], vd);
+        g = d[1];
+        const ieq = d[0] - g * vd;
+        if (a >= 0) I[a] -= ieq;
+        if (b >= 0) I[b] += ieq;
+      }
+      if (a >= 0) G[a * n + a] += g;
+      if (b >= 0) G[b * n + b] += g;
+      if (a >= 0 && b >= 0) { G[a * n + b] -= g; G[b * n + a] -= g; }
+    }
+    for (const s of sa) if (s[0] >= 0) { G[s[0] * n + s[0]] += s[2]; I[s[0]] += s[1] * s[2]; }
+    const y = gauss(G, I, n);
+    let m = 0;
+    for (let i = 0; i < n; i++) m = Math.max(m, Math.abs(y[i] - x[i]));
+    const k = m > 0.5 ? 0.5 / m : 1;
+    for (let i = 0; i < n; i++) x[i] += (y[i] - x[i]) * k;
+    if (m < 1e-6) break;
+  }
+  return x;
+}
+function vAt(s, r) { const i = s.idx.get(r); return i == undefined ? 0 : s.x[i]; }
+function solveState(f, out, x0) {
+  const g0 = f("f61");
+  let s = null;
+  for (let pass = 0; pass < 5; pass++) {
+    const el = elems(f), src = [];
+    src.push([f("f62"), 5, 2, "VIN"], [f("a62"), 3.3, 3, "3V3"], [f("f48"), 3.3, 1e-4, "EN"]);
+    for (const k in out) src.push([f(pinNet[k]), out[k], 1 / 30, k]);
+    const idx = new Map();
+    let n = 0;
+    for (const e of el) for (const r of [e[1], e[2]]) if (r != g0 && !idx.has(r)) idx.set(r, n++);
+    for (const q of src) if (q[0] != g0 && !idx.has(q[0])) idx.set(q[0], n++);
+    s = { el: el, src: src, idx: idx };
+    s.x = newton(el, src, idx, n, x0 && x0.length == n ? x0 : null);
+    let flip = false;
+    for (const p of sand) if (p.k == "ldr") {
+      const vg = vAt(s, f(nk(p.h[2]))), vc = vAt(s, f(nk(p.h[3]))) - vg, va = vAt(s, f(nk(p.h[0]))) - vg;
+      const on = vc > 2 && va < 0.62 * vc;
+      if (on != !!p.cmp) { p.cmp = on; flip = true; }
+    }
+    if (!flip) break;
+  }
+  return s;
+}
+function solveAll() {
+  sbWarn = [];
+  sbHint = [];
+  for (const p of sand) { p.cur = [0, 0, 0]; p.hi = [-1e9, -1e9, -1e9]; p.lo = [1e9, 1e9, 1e9]; p.pw = 0; }
+  sol = null;
+  if (!power) return;
+  const f = netsOf();
+  const beeping = performance.now() - beepAt < 150;
+  const fr = booted ? [["D25", duty[0] / 255], ["D26", duty[1] / 255], ["D33", duty[2] / 255], ["D27", beeping ? 0.5 : 0], ["D13", 1]] : [];
+  const bp = [0, 1];
+  for (const q of fr) if (q[1] > 0 && q[1] < 1 && !bp.includes(q[1])) bp.push(q[1]);
+  bp.sort(function (a, b) { return a - b; });
+  const V = new Map(), amps = {};
+  let x0 = null;
+  for (let k = 0; k + 1 < bp.length; k++) {
+    const w = bp[k + 1] - bp[k], mid = (bp[k] + bp[k + 1]) / 2;
+    const out = {};
+    for (const q of fr) out[q[0]] = q[1] > mid ? 3.3 : 0;
+    const s = solveState(f, out, x0);
+    x0 = s.x;
+    for (const [r, i] of s.idx) V.set(r, (V.get(r) || 0) + w * s.x[i]);
+    for (const e of s.el) {
+      if (e[5] < 0) continue;
+      const va = vAt(s, e[1]), vb = vAt(s, e[2]);
+      const i = e[0] == "D" ? dio(e[3], va - vb)[0] : (va - vb) * e[3];
+      const p = e[4], c = e[5];
+      p.cur[c] += w * i;
+      p.hi[c] = Math.max(p.hi[c], i);
+      p.lo[c] = Math.min(p.lo[c], i);
+      if (e[0] == "R") p.pw += w * i * i / e[3];
+    }
+    for (const q of s.src) {
+      const i = Math.abs((q[1] - vAt(s, q[0])) * q[2]);
+      amps[q[3]] = Math.max(amps[q[3]] || 0, i);
+    }
+  }
+  sol = { V: V, f: f };
+  const was = sbShort;
+  sbShort = "";
+  if (amps.VIN > 0.5) sbShort = "5V (VIN) has a path to ground with almost nothing in the way, about " + amps.VIN.toFixed(1) + " A.";
+  else if (amps["3V3"] > 0.6) sbShort = "3V3 is shorted to ground.";
+  if (sbShort) {
+    booted = false;
+    duty = [0, 0, 0];
+    sol.dead = true;
+    for (const p of sand) p.cur = [0, 0, 0];
+    return;
+  }
+  if (was) boot();
+  if ((V.get(f("f48")) || 0) < 1) {
+    sbReset = true;
+    booted = false;
+    duty = [0, 0, 0];
+  } else if (sbReset) { sbReset = false; boot(); }
+  for (const k in amps) if (k != "VIN" && k != "3V3" && k != "EN" && amps[k] > 0.04) sbWarn.push(k + " is pushing " + mA(amps[k]) + " mA. a pin takes about 40, on the real board that would likely kill " + k + ".");
+  let died = false;
+  for (const p of sand) {
+    const chs = p.k == "led" ? [0] : p.k == "rgb" ? [0, 1, 2] : [];
+    for (const c of chs) {
+      if (p.dead[c]) continue;
+      if (p.cur[c] > 0.05) { p.dead[c] = Math.round(p.cur[c] * 1000); died = true; }
+      else if (p.cur[c] > 0.025) sbWarn.push("the " + pname(p) + (p.k == "rgb" ? " (" + ["red", "green", "blue"][c] + ")" : "") + " gets " + mA(p.cur[c]) + " mA, about 20 is its max. it'd burn out over time.");
+    }
+    if (p.k == "led" && !p.dead[0]) {
+      const a = V.get(f(nk(p.h[0]))) || 0, b = V.get(f(nk(p.h[1]))) || 0;
+      if (b - a > 1.5) sbHint.push("the " + pname(p) + " at " + holeName(p.h[0][0], p.h[0][1]) + " is in backwards, the long leg goes on the + side.");
+    }
+    if (p.k == "res" && p.pw > 0.25) sbWarn.push("the " + pname(p) + " is burning " + (p.pw * 1000).toFixed(0) + " mW, it's rated 250. it'd get hot.");
+  }
+  if (died) { changed(); return solveAll(); }
+  const r35 = f(pinNet.D35), r34 = f(pinNet.D34);
+  sbFloat35 = !V.has(r35);
+  v35 = V.get(r35) || 0;
+  sbAdc = sbFloat35 ? Math.round(1500 + Math.random() * 1500) : Math.min(4095, Math.round(v35 / 3.1 * 4095));
+  float34 = !V.has(r34);
+  v34 = V.get(r34) || 0;
+  let band = 0;
+  if (!float34 && booted) band = v34 > 2.6 ? 1 : v34 > 1.5 ? 2 : v34 > 0.5 ? 3 : 0;
+  if (band && !lastBand) {
+    if (band == 3) setMode(mode == "off" ? "on" : "off");
+    else setMode(modeList[(modeList.indexOf(mode) + (band == 1 ? 8 : 1)) % 9]);
+  }
+  lastBand = band;
+}
+
+function mA(i) { return (Math.abs(i) * 1000).toFixed(1); }
+function fmtV(v) { return v == undefined ? "not connected to anything" : v.toFixed(2) + " V"; }
+function vOf(h) { return sol && !sol.dead ? sol.V.get(sol.f(nk(h))) : 0; }
+function sbLook() {
+  for (const p of sand) {
+    const u = p.g.userData;
+    if (p.k == "led" || p.k == "rgb") {
+      let r = 0, g = 0, b = 0;
+      const n = p.k == "led" ? 1 : 3;
+      for (let c = 0; c < n; c++) {
+        const k = p.dead[c] ? 0 : Math.max(0, p.cur[c]) / 0.008;
+        const col = p.k == "led" ? ledRGB[p.v] : rgbCh[c];
+        r += col[0] * k;
+        g += col[1] * k;
+        b += col[2] * k;
+      }
+      const top = Math.max(r, g, b);
+      u.core.visible = top > 0.02;
+      u.glow.visible = u.core.visible;
+      u.sh.emissiveIntensity = 0;
+      if (u.core.visible) {
+        const lit = Math.sqrt(Math.min(1, top));
+        lc0.setRGB(r / top, g / top, b / top);
+        u.core.material.color.copy(lc0).lerp(white, 0.5).multiplyScalar(0.5 + 2.5 * lit);
+        u.glow.material.color.copy(lc0).multiplyScalar(lit);
+        u.glow.scale.setScalar(10 + 14 * lit);
+        u.sh.emissive.copy(lc0);
+        u.sh.emissiveIntensity = lit;
+      }
+      u.sh.color.setHex(p.k == "led" && p.dead[0] ? 0x4a3a30 : u.tint);
+    }
+    if (p.k == "ldr") {
+      const on = [p.cur[0] > 0.0003, p.cur[1] > 0.0003];
+      if (u.pwr) u.pwr.material.emissiveIntensity = on[0] ? 3 : 0;
+      if (u.gp) u.gp.visible = on[0];
+      if (u.dout) u.dout.material.emissiveIntensity = on[1] ? 3 : 0;
+      if (u.gd) u.gd.visible = on[1];
+    }
+    if (p.k == "btn") u.cap.position.y = p.down ? u.capY - 0.7 : u.capY;
+    if (p.k == "pot") u.knob.rotation.y = (0.5 - potPos) * 4.7;
+  }
+}
+function tone(p, fq, vol) {
+  if (!actx) actx = new AudioContext();
+  let t = tones.get(p);
+  if (!t) {
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = "square";
+    g.gain.value = 0;
+    o.connect(g).connect(actx.destination);
+    o.start();
+    t = { o: o, g: g };
+    tones.set(p, t);
+  }
+  t.o.frequency.setTargetAtTime(fq, actx.currentTime, 0.005);
+  t.g.gain.setTargetAtTime(vol, actx.currentTime, 0.01);
+}
+function hush() {
+  for (const t of tones.values()) t.o.stop();
+  tones.clear();
+}
+function sbSound() {
+  const beeping = performance.now() - beepAt < 150;
+  for (const p of sand) {
+    if (p.k != "act" && p.k != "pas") continue;
+    let vol = 0, fq = 2300;
+    if (p.k == "pas") {
+      const amp = p.hi[0] > p.lo[0] ? p.hi[0] - p.lo[0] : 0;
+      vol = Math.min(1, amp / 0.03) * 0.04;
+      fq = beeping ? 2000 : 5000;
+    } else vol = Math.min(1, Math.max(0, p.cur[0]) / 0.02) * 0.04;
+    p.sound = vol > 0.002;
+    if (p.sound || tones.has(p)) tone(p, fq, p.sound ? vol : 0);
+  }
+}
+function sbRead() {
+  const L = [];
+  if (!power) L.push("USB's unplugged, nothing on the board is live. drag the plug into the ESP.");
+  else if (sbShort) L.push("<span class='w'>short circuit! " + sbShort + " the PC's USB port cut the power. take out whatever joins them and it comes back.</span>");
+  else if (sbReset) L.push("EN is pulled low, so the ESP is stuck in reset.");
+  else if (!booted) L.push("booting...");
+  else L.push("mode " + mode + ". D35 reads " + (sbFloat35 ? "junk, nothing's on it" : sbAdc + " (" + v35.toFixed(2) + " V)") + ". D34 " + (float34 ? "has nothing on it" : "is at " + v34.toFixed(2) + " V") + ".");
+  for (const w of sbWarn) L.push("<span class='w'>" + w + "</span>");
+  for (const p of sand) for (let c = 0; c < 3; c++) if (p.dead[c]) L.push("<span class='w'>the " + pname(p) + (p.k == "rgb" ? " (" + ["red", "green", "blue"][c] + ")" : "") + " burnt out, it got " + p.dead[c] + " mA. take it out and grab a fresh one.</span>");
+  for (const h of sbHint) L.push(h);
+  sread.innerHTML = L.join("<br>");
+}
+function sbSig() { return [topo, power, booted, duty.join(), performance.now() - beepAt < 150, potPos, luxEl.value].join("|"); }
+function sbTick() {
+  if (!sandbox) return;
+  const s = sbSig();
+  if (s == sbLast) return;
+  sbLast = s;
+  solveAll();
+  sbLook();
+  sbSound();
+  sbRead();
+  draw = Math.max(draw, 2);
+}
+
+function setRay(e) {
+  mouse.x = e.clientX / innerWidth * 2 - 1;
+  mouse.y = -(e.clientY / innerHeight) * 2 + 1;
+  ray.setFromCamera(mouse, camera);
+}
+function sbHit(e) {
+  setRay(e);
+  const hits = ray.intersectObjects(sbPick.concat([boardTop], espIt.meshes), false);
+  return hits.length ? hits[0] : null;
+}
+function hitHole(e) {
+  setRay(e);
+  const hits = ray.intersectObject(boardTop, false);
+  return hits.length ? holeAt(hits[0].point) : null;
+}
+function preview(ho) {
+  const good = [], bad = [];
+  let why = "";
+  if (ho) {
+    if (fixed(hand.k)) {
+      const f = foot(hand.k, ho);
+      why = footErr(hand.k, f);
+      for (const h of f || [ho]) if (h[1] <= 62) (why ? bad : good).push(h);
+    } else {
+      why = legErr(ho);
+      (why ? bad : good).push(ho);
+    }
+  }
+  setHoles(hiMesh, good);
+  setHoles(hiBad, bad);
+  setHoles(hi2, legsIn);
+  return why;
+}
+function partTip(p) {
+  let s = "<b>" + pname(p) + "</b>";
+  if (!power || !sol || sol.dead) s += "<br>no power";
+  else if (p.k == "res") s += "<br>" + mA(p.cur[0]) + " mA through it, " + (p.pw * 1000).toFixed(0) + " mW";
+  else if (p.k == "led") s += "<br>" + (p.dead[0] ? "burnt out" : mA(p.cur[0]) + " mA");
+  else if (p.k == "rgb") s += "<br>red " + mA(p.cur[0]) + ", green " + mA(p.cur[1]) + ", blue " + mA(p.cur[2]) + " mA";
+  else if (p.k == "btn") s += "<br>" + (p.down ? "pressed" : "hold a click on it to press it");
+  else if (p.k == "pot") s += "<br>knob at " + Math.round(potPos * 100) + "%, middle leg " + fmtV(vOf(p.h[1]));
+  else if (p.k == "act" || p.k == "pas") s += "<br>" + mA(p.cur[0]) + " mA, " + (p.sound ? "making noise" : "silent");
+  else if (p.k == "ldr") s += "<br>VCC " + fmtV(vOf(p.h[3])) + ", AO " + fmtV(vOf(p.h[0])) + ", DO " + (p.cmp ? "LOW" : "HIGH");
+  else if (p.k == "wire") s += "<br>" + fmtV(vOf(p.h[0]));
+  if (p.k == "wire") s += "<br>" + holeName(p.h[0][0], p.h[0][1]) + " → " + holeName(p.h[1][0], p.h[1][1]);
+  s += "<br><span style='color:#888'>" + (tool == "del" ? "click to take it out" : tool == "move" ? "click to pick it up" : "use pick up or remove below to change it") + "</span>";
+  return s;
+}
+function holeTip(ho) {
+  let s = "<b>" + holeName(ho[0], ho[1]) + "</b>";
+  const pin = pinAt(ho);
+  if (pin) s += "<br>ESP " + pin + " is in this strip";
+  if (power && sol) s += "<br>" + (sol.dead ? "0 V, the power's cut" : fmtV(vOf(ho)));
+  const inside = [];
+  for (const q of stripOf(ho[0], ho[1])) {
+    const o = occ[hk(q)];
+    if (o && o != "button's body" && !inside.includes(o)) inside.push(o);
+  }
+  return s + "<br>" + (inside.length ? "strip has: " + inside.join(", ") : "empty strip");
+}
+function showTip(e, html) {
+  if (!html) { tip.style.display = "none"; return; }
+  tip.innerHTML = html;
+  tip.style.display = "block";
+  tip.style.left = Math.min(e.clientX + 16, innerWidth - 310) + "px";
+  tip.style.top = (e.clientY + 16) + "px";
+}
+function sbMove(e) {
+  hoverP = null;
+  if (hand) {
+    const ho = hitHole(e);
+    const why = preview(ho);
+    showTip(e, ho ? "<b>" + holeName(ho[0], ho[1]) + "</b><br>" + (why ? "<span style='color:#ff6b6b'>" + why + "</span>" : "click to put it here") : "");
+    return;
+  }
+  setHoles(hiMesh, []);
+  setHoles(hi2, []);
+  const h = sbHit(e);
+  let html = "";
+  if (h && h.object.userData.sp) {
+    hoverP = h.object.userData.sp;
+    html = partTip(hoverP);
+    setHoles(hi2, hoverP.h);
+  } else if (h && h.object == boardTop) {
+    const ho = holeAt(h.point);
+    if (ho) {
+      html = holeTip(ho);
+      setHoles(hiMesh, stripOf(ho[0], ho[1]));
+      setHoles(hi2, [ho]);
+    }
+  } else if (h) {
+    const pn = espPin(h.point);
+    if (pn) {
+      const nm = pn.split(" ")[0];
+      html = "<b>ESP pin " + nm + "</b><br>" + pn.slice(nm.length + 2, -1);
+      if (power && sol && !sol.dead) html += "<br>" + fmtV(sol.V.get(sol.f(pinNet[nm])));
+    }
+  }
+  showTip(e, html);
+}
+function sbDown(e) {
+  if (hand || tool != "hand") return;
+  const h = sbHit(e);
+  if (h && h.object.userData.sp && h.object.userData.sp.k == "btn") {
+    pressP = h.object.userData.sp;
+    pressP.down = true;
+    topo++;
+    controls.enabled = false;
+  }
+}
+function sbUp(e) {
+  if (pressP) {
+    pressP.down = false;
+    pressP = null;
+    topo++;
+    controls.enabled = true;
+    return;
+  }
+  if (!downAt || Math.abs(e.clientX - downAt[0]) + Math.abs(e.clientY - downAt[1]) > 5 || e.target != renderer.domElement) return;
+  if (hand) {
+    const ho = hitHole(e);
+    if (!ho) return;
+    if (fixed(hand.k)) {
+      const f = foot(hand.k, ho), why = footErr(hand.k, f);
+      if (why) setMsg(why, true);
+      else finish(f);
+      return;
+    }
+    const why = legErr(ho);
+    if (why) { setMsg(why, true); return; }
+    legsIn.push(ho);
+    if (legsIn.length == legsFor[hand.k]) finish(legsIn);
+    else { setMsg(ask()); setHoles(hi2, legsIn); }
+    return;
+  }
+  const h = sbHit(e);
+  if (!h || !h.object.userData.sp) return;
+  if (tool == "del") takeOut(h.object.userData.sp, false);
+  if (tool == "move") takeOut(h.object.userData.sp, true);
+  tip.style.display = "none";
+}
+function setSandbox(on) {
+  if (on == sandbox) return;
+  if (on && building) setBuild(false);
+  select(null);
+  sandbox = on;
+  sbEl.style.display = on ? "block" : "none";
+  document.getElementById("bgo").disabled = on;
+  document.getElementById("ro").style.display = on ? "none" : "";
+  document.getElementById("sgo").textContent = on ? "leave sandbox" : "sandbox";
+  for (const id of ["wl", "pl"]) {
+    const d = document.getElementById(id);
+    d.style.display = on ? "none" : "";
+    d.previousElementSibling.style.display = on ? "none" : "";
+  }
+  if (on) {
+    hidden = [];
+    const seen = new Set();
+    for (const it of items) {
+      if (it.key == "esp") continue;
+      for (const m of it.meshes) {
+        let o = m;
+        while (o.parent && o.parent != scene) o = o.parent;
+        if (!seen.has(o)) { seen.add(o); hidden.push([o, o.visible]); o.visible = false; }
+      }
+    }
+    if (!actx) actx = new AudioContext();
+    if (!sand) {
+      let saved = null;
+      try { saved = JSON.parse(localStorage.getItem("sandbox2")); } catch (err) {}
+      sand = (saved || myBoard()).map(fresh);
+    }
+    for (const p of sand) sbBuild(p);
+    sbLast = "";
+    changed();
+    slots();
+    setMsg("this is a copy of your board. your real layout isn't touched. pick a part below and click holes to place it");
+  } else {
+    cancel();
+    for (const p of sand) sbDrop(p);
+    for (const q of hidden) q[0].visible = q[1];
+    hush();
+    sbShort = "";
+    sbReset = false;
+    if (power && !booted) boot();
+    send(mode);
+    setHoles(hiMesh, []);
+    setHoles(hi2, []);
+    setHoles(hiBad, []);
+    tip.style.display = "none";
+  }
+  renderer.shadowMap.needsUpdate = true;
+  draw = Math.max(draw, 20);
+}
+document.getElementById("sgo").onclick = function () { setSandbox(!sandbox); };
+document.getElementById("sx").onclick = function () { setSandbox(false); };
+for (const t of ["hand", "move", "del"]) document.getElementById("t_" + t).onclick = function () { cancel(); tool = t; tray(); setMsg(t == "hand" ? "hand: press buttons, hover things to see voltages" : t == "move" ? "click a part or wire to pick it up and put it somewhere else" : "click a part or wire to take it out"); };
+document.getElementById("swb").onclick = function () { startPlace("wire", document.getElementById("swc").value); };
+document.getElementById("swc").onchange = function () { tray(); };
+document.getElementById("sunl").onchange = function () { unlimited = this.checked; tray(); };
+document.getElementById("sreset").onclick = function () { loadParts(myBoard()); setMsg("back to a copy of your real board"); };
+document.getElementById("spos").oninput = function () { potPos = this.value / 100; };
+addEventListener("keydown", function (e) {
+  if (!sandbox || e.target.tagName == "INPUT" || e.target.tagName == "SELECT") return;
+  if (e.key == "Escape") cancel();
+  if (e.key == "Delete" && hoverP && !hand) { takeOut(hoverP, false); hoverP = null; tip.style.display = "none"; }
+});
+
 let draw = 120, shown = "";
 for (const e of ["pointerdown", "pointermove", "pointerup", "wheel", "keydown", "keyup", "click", "input", "resize", "focus"]) addEventListener(e, function () { draw = Math.max(draw, 20); }, true);
 document.addEventListener("visibilitychange", function () { draw = 60; });
@@ -2633,6 +4118,8 @@ function loop(t) {
   }
   if (snapped && ins < 1) { renderer.shadowMap.needsUpdate = true; draw = Math.max(draw, 2); }
   powerTick();
+  sbTick();
+  ghostTick();
   if (fly) {
     fly.k = Math.min(1, fly.k + 0.04);
     const k = fly.k * fly.k * (3 - 2 * fly.k);

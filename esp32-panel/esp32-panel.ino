@@ -10,6 +10,7 @@ int ldr = 35;
 int sensorPower = 13;
 int boardLed = 2;
 int button = 0;
+int buttons = 34;
 
 String mode = "off";
 String modes[] = {"on", "off", "blink", "fade", "heart", "candle", "strobe", "sos", "rainbow"};
@@ -34,6 +35,10 @@ int therDark = 4095;
 
 bool buttonDown = false;
 unsigned long buttonTime = 0;
+int padNow = 0;
+int padSeen = 0;
+unsigned long padTime = 0;
+unsigned long padRead = 0;
 int bright = 255;
 int cr = 255;
 int cg = 255;
@@ -204,6 +209,37 @@ void checkButton() {
     Serial.print("m=");
     Serial.println(mode);
   }
+}
+
+void checkPad() {
+  if (millis() - padRead < 5) return;
+  padRead = millis();
+  int mv = analogReadMilliVolts(buttons);
+  int b = 0;
+  if (mv > 2600) b = 1;
+  else if (mv > 1500) b = 2;
+  else if (mv > 500) b = 3;
+  if (b != padSeen) {
+    padSeen = b;
+    padTime = millis();
+    return;
+  }
+  if (b == padNow || millis() - padTime < 30) return;
+  padNow = b;
+  if (b == 0) return;
+  int i = 0;
+  for (int k = 0; k < 9; k++) {
+    if (modes[k] == mode) i = k;
+  }
+  if (b == 1) changeMode(modes[(i + 8) % 9]);
+  if (b == 2) changeMode(modes[(i + 1) % 9]);
+  if (b == 3) {
+    if (mode == "off") changeMode("on");
+    else changeMode("off");
+  }
+  Serial.println("k");
+  Serial.print("m=");
+  Serial.println(mode);
 }
 
 int nowR = -1;
@@ -580,6 +616,7 @@ void loop() {
   if (!receiving && !playing) {
     readLight();
     checkButton();
+    checkPad();
     alarmSound();
   }
 
